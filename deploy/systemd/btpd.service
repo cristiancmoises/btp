@@ -1,0 +1,82 @@
+[Unit]
+Description=BTP origin server (post-quantum signed-document transport)
+Documentation=man:btpd(8) https://btp.securityops.co
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/btpd \
+    --bind 127.0.0.1:4434 \
+    --root /var/lib/btpd \
+    --pq \
+    --verify-on-load \
+    --trust-bundle /etc/btpd/trust-bundle.json
+
+# Run as dedicated unprivileged user
+User=btpd
+Group=btpd
+
+# Filesystem isolation
+ReadWritePaths=/var/lib/btpd
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateUsers=true
+
+# Process isolation
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+
+# Networking
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressAllow=any
+RestrictNamespaces=true
+
+# Capabilities (none needed — bind to >1024 port)
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @reboot
+
+# Memory protection
+MemoryDenyWriteExecute=true
+LockPersonality=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+
+# Resource limits
+LimitNOFILE=8192
+LimitNPROC=128
+TasksMax=64
+MemoryMax=512M
+
+# Restart policy
+Restart=on-failure
+RestartSec=5s
+StartLimitInterval=60s
+StartLimitBurst=5
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=btpd
+Environment=BTP_LOG=btpd=info,btp=warn
+
+# Graceful shutdown
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30s
+
+[Install]
+WantedBy=multi-user.target

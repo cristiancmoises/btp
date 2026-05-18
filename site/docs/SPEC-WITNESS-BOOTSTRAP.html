@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP Witness Set Bootstrap — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html" class="current">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP Witness Set Bootstrap</h1>
+<p><strong>Status:</strong> Draft, intended for inclusion in <code>SPEC.md</code> §10 (Key Transparency). <strong>Closes audit finding MEDIUM-5.</strong> <strong>Applies to BTP/v1.</strong></p>
+<h2>1. Problem statement</h2>
+<p>The BTP trust model requires that every origin's signing key appear in a Merkle log whose Signed Tree Heads (STHs) are cosigned by a threshold of <em>witnesses</em> trusted by the client. A client cannot verify a witness cosignature without first knowing the witness's public key. This document specifies how clients obtain that knowledge.</p>
+<p>The problem is foundational: the BTP protocol <em>cannot</em> bootstrap its own trust root in a single round. Any attempt to do so reduces to the question "how do you trust the channel that delivered the bootstrap data?", which is the question the protocol exists to answer. The bootstrap therefore must rely on <strong>out-of-band trust</strong> at some clearly-marked layer.</p>
+<p>This document identifies that layer, specifies its wire format, and constrains the operational practices that make it tractable.</p>
+<h2>2. Trust roots</h2>
+<p>A BTP client recognises three categories of trust root, in decreasing order of weight:</p>
+<h3>2.1 Compiled-in witness manifest (CWM)</h3>
+<p>A list of witness identities and their long-lived ML-DSA-87 public keys, <strong>compiled into the client binary at build time</strong>. The build artifact's integrity is verified by the user's package manager / signed-release tooling out of band.</p>
+<p>A CWM is the only category that does not require out-of-band action by an end user. It MUST contain at least 5 distinct witnesses operated by independent legal entities in at least 3 distinct jurisdictions. The recommended minimum compiled set is <strong>N=7, threshold T=4</strong>.</p>
+<p>CWMs are versioned and timestamped. A client that has been offline longer than <code>cwm.expiry_unix - now()</code> MUST refuse to accept any STH until it has obtained an updated manifest via §2.2 or §2.3.</p>
+<h3>2.2 Witness manifest update record (WMUR)</h3>
+<p>A signed manifest delivered over the network. Each WMUR is a CBOR document carrying:</p>
+<pre><code>WMUR := {
+  serial:        u64,                // monotonically increasing
+  not_before:    u64,                // unix seconds
+  not_after:     u64,                // unix seconds
+  added:         [WitnessEntry],     // witnesses being added
+  removed:       [PublicKeyFpr],     // witnesses being removed
+  signatures:    [SuperWitnessSig],  // see §3
+}</code></pre>
+<p>WMURs are signed by a <strong>super-witness quorum</strong> (§3). A client accepts a WMUR only if:</p>
+<ul><li><code>serial</code> is strictly greater than the serial of any previously accepted WMUR;</li><li><code>not_before &lt;= now &lt;= not_after</code>;</li><li>The signatures include at least T_super distinct super-witnesses recognised by the CWM.</li></ul>
+<p>WMURs are the only channel by which a client's witness set may legitimately change after install. WMURs are <em>not</em> delivered via a BTP fetch: they are distributed by package-manager updates, signed-release feeds, and (optionally) DNS TXT records — see §4.</p>
+<h3>2.3 Operator-supplied bootstrap bundle</h3>
+<p>When a user connects to an origin for the first time and has no anchor for that origin, the origin's operator MAY deliver a bootstrap bundle containing the witnessed STH plus inclusion proof for the origin's identity entry. The bundle is structurally identical to the <code>OriginAnchor</code> type in the implementation; it is accepted only if its witness cosignatures verify under the CWM/WMUR-derived set.</p>
+<p>The operator-supplied bundle is the weakest trust input: an operator can withhold or substitute it. The client mitigates this by:</p>
+<ul><li>Refusing any operator bundle whose <code>witnessed_sth.cosigs</code> count fewer than <code>witness_threshold</code> accepted-witness signatures;</li><li>Pinning anchors on first successful use (TOFU on the <em>combination</em> of origin name and author fingerprint — never on a single value alone).</li></ul>
+<h2>3. Super-witnesses</h2>
+<p>A super-witness is a witness with the additional, narrowly-scoped power to sign WMURs. Super-witness keys SHOULD be:</p>
+<ul><li>Kept offline (HSM, air-gapped signer) and used only to sign WMURs;</li><li>Distinct from the witness's day-to-day STH-cosigning key;</li><li>Operated by a different person/role than the witness's STH operator (separation of duty).</li></ul>
+<p>The compiled-in manifest distinguishes super-witness keys from STH-cosigning keys via a <code>role</code> field on each entry:</p>
+<pre><code>WitnessEntry := {
+  name:        string,        // human-readable identity
+  jurisdiction: string,       // ISO 3166-1 alpha-2
+  role:        u8,            // 0x01 = sth_cosigner, 0x02 = super_witness, 0x03 = both
+  pk:          PublicKey,     // ML-DSA-87
+  not_before:  u64,
+  not_after:   u64,
+}</code></pre>
+<p><code>SuperWitnessSig</code> is a regular ML-DSA-87 signature over the canonical CBOR encoding of the WMUR's <code>(serial, not_before, not_after, added, removed)</code> fields under the super-witness's <code>role &gt;= 0x02</code> key.</p>
+<h3>3.1 Quorum sizing</h3>
+<p><code>T_super &gt;= ceil(N_super * 2 / 3)</code>. With the recommended N=7 starting set and (say) 5 super-witnesses, <code>T_super = 4</code>.</p>
+<h3>3.2 Rotation cadence</h3>
+<p>WMURs are issued at least every 12 months even if no membership changes — fresh <code>not_after</code> values prevent indefinite freeze attacks. A WMUR with a <code>not_after</code> of more than 18 months from <code>not_before</code> is rejected.</p>
+<h2>4. Distribution channels</h2>
+<p>WMURs are delivered through <em>every</em> channel below in parallel. The client accepts the highest-serial WMUR that signature-checks. This redundancy resists single-channel suppression.</p>
+<table><thead><tr><th>Channel</th><th>Authority root</th><th>Privacy properties</th></tr></thead><tbody><tr><td>Package manager</td><td>OS/distro signing</td><td>Identifies the user to the distro</td></tr><tr><td>Signed-release HTTPS</td><td>TLS PKI + GPG/age sig</td><td>Identifies the user to the release host</td></tr><tr><td>DNS TXT under <code>_witness-update.btp.</code></td><td>DNSSEC if available</td><td>Recursive resolver sees the query</td></tr><tr><td>BTP origin at <code>witness-update.btp</code></td><td>Bootstrap by §2.3</td><td>BTP-native; only after first anchor</td></tr></tbody></table>
+<p><strong>No channel is trusted unconditionally.</strong> A WMUR is only as good as its signatures; the channel's only job is delivery.</p>
+<h2>5. Compromise recovery</h2>
+<p>If a witness key is compromised, the super-witness quorum issues a WMUR that <code>removed</code>s the compromised key. Clients that consume the WMUR will refuse to count the compromised witness's cosignatures from that point forward.</p>
+<p>If the super-witness quorum itself is compromised below <code>T_super</code>, the protocol has no in-band recovery. The compromise must be announced out of band (signed-release feeds, ecosystem-wide notice) and clients must update their CWM by accepting a new binary build. This is the same failure mode as Certificate Authority root compromise in WebPKI, and the mitigation is the same: keep the offline keys actually offline, distribute them across jurisdictions, and have a credible emergency-update story.</p>
+<h2>6. Test-only configuration</h2>
+<p>For tests and local development, clients MAY accept a CWM provided via the environment variable <code>BTP_CWM_OVERRIDE=path/to/cwm.cbor</code>. Binaries built with the <code>release</code> profile MUST refuse this override; the override flag is gated on <code>cfg(debug_assertions)</code> in the reference implementation.</p>
+<h2>7. What this specification does <em>not</em> do</h2>
+<ul><li>It does not specify how super-witnesses are <em>chosen</em>. That is an ecosystem-level question requiring multistakeholder consultation; the protocol can only require their existence.</li><li>It does not specify a WMUR transparency log. (A natural extension: super-witness actions are themselves logged in a BTP-managed Merkle tree, watched by every witness as well as every client. Future work.)</li><li>It does not solve the "first-install" problem in the absence of a trusted binary distributor. A user who downloads a <code>btpctl</code> binary from a hostile mirror has no recourse from inside the protocol.</li></ul>
+<h2>8. Failure modes addressed</h2>
+<table><thead><tr><th>Adversary capability (audit §2)</th><th>Bootstrap mechanism that defends</th></tr></thead><tbody><tr><td>A4 — compromised log operator</td><td>Witness threshold (§2.1, §2.2)</td></tr><tr><td>A5 — compromised DNS resolver</td><td>WMUR signatures (§2.2), not DNS itself</td></tr><tr><td>A6 — compromised single witness</td><td>Threshold &gt; 1 (CWM-enforced)</td></tr><tr><td>Up-to-(T-1) witnesses compromised</td><td>Threshold T</td></tr><tr><td>≥ T witnesses compromised</td><td>Degrades gracefully; super-witness WMUR removes them</td></tr><tr><td>≥ T_super super-witnesses compromised</td><td>Out-of-band recovery only (no in-band path)</td></tr></tbody></table>
+<h2>9. Interaction with the implementation</h2>
+<p>The reference implementation's <code>trust::TrustPolicy</code> accepts the witness set as a constructor argument (<code>HashSet&lt;Digest&gt;</code>). To wire this specification in:</p>
+<ol><li>Add <code>btp::cwm::CompiledManifest</code> with a <code>pub const CWM: CompiledManifest = ...</code> baked at build time from a CBOR file in <code>crates/btp/build/cwm.cbor</code>.</li><li>Add <code>btp::wmur::Wmur</code> decoder + signature verifier.</li><li>Add <code>btp::trust::TrustPolicy::from_cwm_and_wmurs(cwm, wmurs)</code> that constructs the <code>accepted_witnesses</code> set from the merged view.</li><li>The <code>--trust</code> CLI flag accepts a <code>.bundle.json</code> <em>only after</em> a valid CWM has been loaded; otherwise the operation is refused.</li></ol>
+<p>Tracked separately as Sprint 21 (implementation of this spec).</p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

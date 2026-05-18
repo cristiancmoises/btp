@@ -1,0 +1,53 @@
+[workspace]
+resolver = "2"
+members = ["crates/btp", "crates/btp-cli", "crates/btpd", "crates/btpview", "crates/btpview-gui", "crates/btp-bundle", "crates/btp-log-operator", "crates/btp-witness", "crates/btp-ffi"]
+exclude = ["crates/btp/fuzz"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+authors = ["Cristian Cezar Moisés <sac@securityops.co>"]
+license = "Apache-2.0"
+repository = "https://git.securityops.co/cristiancmoises/btp"
+homepage = "https://btp.securityops.co"
+
+[workspace.dependencies]
+blake3 = "=1.5.4"
+ed25519-dalek = { version = "=2.1.1", features = ["rand_core"] }
+subtle = "=2.6.1"
+zeroize = { version = "=1.8.1", features = ["zeroize_derive"] }
+ml-dsa = { version = "=0.0.4", features = ["rand_core"] }
+ml-kem = "=0.2.1"
+# Transitive lock: ml-kem 0.2.1 was published against kem 0.2 /
+# kem 0.3.0-pre.0. The released kem 0.3.0 broke the trait surface
+# (different Encapsulate/Decapsulate shapes, removed `Error` associated
+# type, crypto-common major bump). Without an explicit pin, a fresh
+# Cargo resolution picks kem 0.3.0 and ml-kem 0.2.1 fails to compile
+# with ~18 "trait takes 0 generic arguments" errors. The btp crate
+# pulls `kem` in as a direct dep so this workspace pin actually wires
+# into the resolver. Stays put until we upgrade to ml-kem 0.3.
+kem = "=0.3.0-pre.0"
+chacha20poly1305 = "=0.10.1"
+rand = "=0.8.5"
+rand_core = "=0.6.4"
+signature = "=2.2.0"
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_bytes = "=0.11.15"
+serde_json = "=1.0.140"
+ciborium = "=0.2.2"
+thiserror = "=1.0.69"
+hex = "=0.4.3"
+clap = { version = "=4.5.20", features = ["derive"] }
+# Async / HTTP — pinned for reproducibility across the 4 daemons.
+axum = "=0.7.9"
+tokio = { version = "=1.41.1", features = ["rt-multi-thread", "macros"] }
+reqwest = { version = "=0.12.9", default-features = false, features = ["json", "rustls-tls"] }
+tower = "=0.5.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

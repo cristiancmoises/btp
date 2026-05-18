@@ -1,0 +1,48 @@
+# Fuzz dictionary for capability_decode target.
+# Macaroon-style capabilities with closed caveat enum.
+
+# Caveat enum tags (closed)
+"PathPrefix"
+"Before"
+"After"
+"Audience"
+"Methods"
+"Nonce"
+"MaxBytes"
+
+# Capability struct field names
+"root_id"
+"caveats"
+"tag"
+"prefix"
+"unix_secs"
+
+# CBOR scaffolding
+"\x80"
+"\xa1"
+"\xa2"
+"\xa3"
+"\xa4"
+"\x40"
+"\x60"
+
+# Method strings (paired with Methods caveat)
+"Get"
+"Put"
+"Delete"
+"Submit"
+
+# Audience patterns
+"*"
+"@localhost"
+"\x00"
+
+# Path prefix patterns historically interesting
+"/"
+"/docs/"
+"/api/"
+"//"
+
+# 32-byte boundary values (capability tags are BLAKE3-32)
+"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff"

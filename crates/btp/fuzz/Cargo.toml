@@ -1,0 +1,64 @@
+[package]
+name = "btp-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ciborium = "0.2"
+btp = { path = ".." }
+
+[[bin]]
+name = "frame_decode"
+path = "fuzz_targets/frame_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "doc_decode"
+path = "fuzz_targets/doc_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "capability_decode"
+path = "fuzz_targets/capability_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ktlog_inclusion_verify"
+path = "fuzz_targets/ktlog_inclusion_verify.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dns_decode"
+path = "fuzz_targets/dns_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "html_sandbox_validate"
+path = "fuzz_targets/html_sandbox_validate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "html_sandbox_canonicalize"
+path = "fuzz_targets/html_sandbox_canonicalize.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

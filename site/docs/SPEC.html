@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP Protocol Specification — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html" class="current">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP Protocol Specification</h1>
+<p><strong>Version:</strong> 1 (draft) <strong>Status:</strong> experimental <strong>Date:</strong> 2026-05 <strong>Editor:</strong> Cristian Cezar Moisés &amp;lt;&lt;https://securityops.co&gt;&amp;gt;</p>
+<blockquote>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in RFC 2119 / RFC 8174.</blockquote>
+<hr>
+<h2>1. Introduction</h2>
+<p>BTP is an application-layer protocol designed to supersede HTTP and HTTPS. It runs on top of the Evelin transport, which provides post-quantum confidentiality, integrity, and authenticity using ML-KEM-1024 (FIPS 203), ML-DSA-87 (FIPS 204), and ChaCha20-Poly1305.</p>
+<p>This document specifies the wire format, request/response semantics, authorization model, document format, and threat model of BTP version 1.</p>
+<h3>1.1 Goals</h3>
+<ol><li><strong>Resist quantum adversaries.</strong> No classical-only cryptography appears</li></ol>
+<p>   anywhere in the normative path.</p>
+<ol><li><strong>Resist a hostile origin.</strong> Responses are content-addressed and</li></ol>
+<p>   signed; clients verify independently of who delivered them.</p>
+<ol><li><strong>Resist a hostile network.</strong> Inherited from Evelin.</li><li><strong>Resist a hostile content author.</strong> Documents declare their content</li></ol>
+<p>   types from a closed registry; sandboxed HTML rejects scripts and    network access.</p>
+<ol><li><strong>Be implementable in a small library.</strong> Closed schema, fixed-enum</li></ol>
+<p>   methods and statuses, no header soup.</p>
+<h3>1.2 Non-goals</h3>
+<ul><li>Backwards compatibility with HTTP/1, HTTP/2, HTTP/3, TLS, or cookies.</li><li>Anonymity (handled by separate overlay networks such as Tor; BTP</li></ul>
+<p>  is privacy-respecting but does not aim to hide the client IP).</p>
+<ul><li>Application-layer transcoding (this is Zupt's job).</li></ul>
+<h3>1.3 Relationship to Evelin</h3>
+<p>BTP requires the underlying transport to provide:</p>
+<ul><li>AEAD per-packet confidentiality and integrity under fresh keys derived</li></ul>
+<p>  from a hybrid KEM (post-quantum + classical) handshake.</p>
+<ul><li>Replay protection (sliding sequence-number window).</li><li>Independent stream multiplexing with per-stream ordering.</li><li>A liveness mechanism (keepalive).</li></ul>
+<p>Evelin satisfies these. BTP implementations <strong>MUST NOT</strong> present themselves as BTP-conforming if the transport beneath them does not provide all of the above; in particular, classical-only TLS is not acceptable.</p>
+<hr>
+<h2>2. Notation</h2>
+<ul><li><code>u8</code>, <code>u16</code>, <code>u32</code>, <code>u64</code>: unsigned big-endian integers.</li><li><code>varint</code>: QUIC variable-length integer (RFC 9000 §16); two MSBs of the</li></ul>
+<p>  first byte encode length (1, 2, 4, or 8 bytes). Maximum value 2^62 − 1.</p>
+<ul><li><code>cbor(T)</code>: canonical CBOR encoding (RFC 8949) of structure <code>T</code>.</li><li><code>blake3(x)</code>: 32-byte BLAKE3 keyed or unkeyed hash of <code>x</code>.</li><li><code>||</code>: byte-string concatenation.</li><li><code>MAC(k, m) = blake3-keyed(k, m)</code> truncated to 32 bytes.</li></ul>
+<hr>
+<h2>3. URL scheme</h2>
+<p>The URL scheme is <code>btp</code>. Authority is the origin name. Paths are percent-decoded by the client before being placed in REQUEST frames.</p>
+<pre><code>btp-URL = "btp://" authority path-absolute [ "?" query ]</code></pre>
+<p>Default port: <strong>4434/udp</strong> (reserved here, IANA registration pending).</p>
+<p>Clients <strong>MUST NOT</strong> automatically dereference <code>btp:</code> URLs without an origin's public key being verifiable against either:</p>
+<ul><li>DNSSEC-validated <code>BTP</code> resource records (see §4), <strong>or</strong></li><li>a user-configured trust anchor with a fingerprint pin.</li></ul>
+<p>There is no "trust on first use" without an explicit pin operation.</p>
+<hr>
+<h2>4. Origin discovery — the <code>BTP</code> RR</h2>
+<p>A new DNS resource record carries an origin's signing-key fingerprint and the network endpoint where its BTP daemon listens. The endpoint is independent of the owner name so a BTP origin can be served from infrastructure independent of its DNS authority.</p>
+<pre><code>BTP  RDATA = {
+    port              : u16         ; network byte order. port 0 reserved.
+    fpr_len           : u8          ; MUST equal 32 in this version.
+    origin_fingerprint: bytes[32]   ; BLAKE3-256 of the ML-DSA-87 public key.
+    host_len          : u8          ; MUST be &gt; 0 and ≤ 253.
+    target_host       : ASCII bytes ; hostname (no trailing dot, no NUL,
+                                      no whitespace).
+}</code></pre>
+<p>Total RDATA length = 36 + <code>host_len</code> bytes ∈ [37, 289].</p>
+<p>The <code>origin_fingerprint</code> is <em>not</em> a trust anchor in itself — it is a key-transparency log lookup key. Clients <strong>MUST</strong> retrieve the full public key from the operator's KT log (discovered out-of-band, see §3) and verify (a) the full key's BLAKE3-256 matches the <code>origin_fingerprint</code>, (b) the log entry binding the key to the origin name is included in an STH cosigned per the trusted CWM (<code>SPEC-WITNESS-BOOTSTRAP.md</code>).</p>
+<p>Clients <strong>MUST</strong> validate the <code>BTP</code> record via DNSSEC. If DNSSEC is not available, clients <strong>MUST</strong> fall back to a configured BTP-Discovery service over a BTP connection to a trust-anchor origin.</p>
+<p>The RR type code point is provisionally <code>TYPE65500</code> from the IANA private-use range pending Expert Review; see <code>IANA-RR-TYPE-REQUEST.md</code>.</p>
+<hr>
+<h2>5. Connection lifecycle</h2>
+<ol><li><strong>Resolve.</strong> Client resolves the authority, fetches and validates the</li></ol>
+<p>   <code>BTP</code> record, retrieves the transparency-log inclusion proof for    <code>keyhash</code>, and pins the public key for this connection.</p>
+<ol><li><strong>Handshake.</strong> Client initiates an Evelin handshake to the resolved</li></ol>
+<p>   endpoint. The Evelin handshake binds the post-quantum KEM exchange to    the origin's identity via a <code>Bind</code> extension carrying <code>keyhash</code>.</p>
+<ol><li><strong>Operate.</strong> Client and server exchange BTP frames over Evelin</li></ol>
+<p>   streams.</p>
+<ol><li><strong>Close.</strong> Either party MAY emit a <code>CLOSE</code> frame on any stream, or</li></ol>
+<p>   the underlying transport's connection close.</p>
+<p>A BTP connection is bound to <strong>exactly one origin</strong>. Clients <strong>MUST NOT</strong> coalesce streams across origins on a single transport.</p>
+<hr>
+<h2>6. Frame format</h2>
+<p>BTP frames are carried inside Evelin streams. Each frame on the wire is:</p>
+<pre><code>frame = type:u8 || length:varint || body:cbor</code></pre>
+<p>The <code>length</code> is the byte length of the CBOR <code>body</code>. The CBOR body's structure is determined by <code>type</code>. Clients <strong>MUST</strong> reject frames whose CBOR contains keys not present in this specification.</p>
+<h3>6.1 Type registry</h3>
+<table><thead><tr><th>Tag</th><th>Name</th><th>Direction</th><th>Body</th></tr></thead><tbody><tr><td>0x01</td><td>REQUEST</td><td>client → server</td><td>method, path, capability?, if_none_match?</td></tr><tr><td>0x02</td><td>RESPONSE</td><td>server → client</td><td>status, content_digest?, content_type?, length?</td></tr><tr><td>0x03</td><td>DATA</td><td>both</td><td>payload (bytes), fin (bool)</td></tr><tr><td>0x04</td><td>SIGCHAIN</td><td>server → client</td><td>signature, log_proof</td></tr><tr><td>0x05</td><td>CLOSE</td><td>both</td><td>reason_code (u16), message (string)</td></tr><tr><td>0x06</td><td>CAP_OFFER</td><td>server → client</td><td>macaroon (cbor-encoded Capability)</td></tr><tr><td>0x07</td><td>PING</td><td>both</td><td>nonce (16 bytes)</td></tr><tr><td>0x08</td><td>ATTENUATE</td><td>server → client</td><td>original (digest), attenuated (cbor-encoded Capability)</td></tr></tbody></table>
+<h3>6.2 REQUEST</h3>
+<pre><code>Request {
+    method          : Method,
+    path            : string,
+    capability      : Option&lt;Digest&gt;,   ; blake3 of the macaroon
+    if_none_match   : Option&lt;Digest&gt;,   ; content-digest from a prior response
+}
+
+Method enum {
+    GET    = 0x01,
+    PUT    = 0x02,
+    DELETE = 0x03,
+    SUBMIT = 0x04,    ; form-style; idempotency-keyed (see §6.2.1)
+}</code></pre>
+<p>There are no other methods. There is no method tunneling. Clients <strong>MUST NOT</strong> send <code>Method</code> values not listed above.</p>
+<h4>6.2.1 SUBMIT idempotency</h4>
+<p>A <code>SUBMIT</code> request <strong>MUST</strong> carry a freshly generated 16-byte nonce in its capability's <code>Nonce</code> caveat. The server <strong>MUST</strong> treat repeated SUBMITs with the same nonce as duplicates and return the original response.</p>
+<h3>6.3 RESPONSE</h3>
+<pre><code>Response {
+    status          : Status,
+    content_digest  : Option&lt;Digest&gt;,   ; blake3 of the concatenated body
+    content_type    : Option&lt;string&gt;,   ; e.g. "application/btp"
+    length          : Option&lt;u64&gt;,
+}
+
+Status enum {
+    OK                   = 200,
+    CREATED              = 201,
+    NO_CONTENT           = 204,
+    REDIRECT             = 301,
+    NOT_MODIFIED         = 304,
+    BAD_REQUEST          = 400,
+    UNAUTHORIZED         = 401,   ; capability missing
+    FORBIDDEN            = 403,   ; capability rejected
+    NOT_FOUND            = 404,
+    GONE                 = 410,
+    PAYLOAD_TOO_LARGE    = 413,
+    TOO_MANY_REQUESTS    = 429,
+    SERVER_ERROR         = 500,
+    NOT_IMPLEMENTED      = 501,
+    UNAVAILABLE          = 503,
+    CAPABILITY_REQUIRED  = 511,
+}</code></pre>
+<p>The status registry is <strong>closed</strong>. No <code>2xx</code>/<code>4xx</code>/<code>5xx</code> extension. New statuses require a spec revision.</p>
+<h3>6.4 DATA</h3>
+<pre><code>Data {
+    payload : bytes,
+    fin     : bool,
+}</code></pre>
+<p>Servers <strong>MUST</strong> pad payloads to a 64-byte boundary in production profiles (see §11.2 for the rationale and exact rule).</p>
+<h3>6.5 CLOSE — reason-code registry</h3>
+<p>Reason codes are 16-bit; the upper byte is a category, the lower byte is a refinement.</p>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0x0001</td><td>transport error</td></tr><tr><td>0x0002</td><td>malformed frame</td></tr><tr><td>0x0003</td><td>unknown frame type</td></tr><tr><td>0x0004</td><td>unsupported protocol version</td></tr><tr><td>0x0010</td><td>signature verification failed</td></tr><tr><td>0x0011</td><td>transparency proof missing/invalid</td></tr><tr><td>0x0012</td><td>content digest mismatch</td></tr><tr><td>0x0020</td><td>capability rejected</td></tr><tr><td>0x0030</td><td>document format invalid</td></tr><tr><td>0x0040</td><td>rate limit</td></tr><tr><td>0x00FF</td><td>application closed normally</td></tr></tbody></table>
+<hr>
+<h2>7. Stream identifiers</h2>
+<p>Stream IDs are 62-bit varints with the following bit assignments:</p>
+<ul><li>bit 0 (LSB): <code>0</code> = client-initiated, <code>1</code> = server-initiated</li><li>bit 1: <code>0</code> = bidirectional, <code>1</code> = unidirectional</li><li>bits 2..62: monotonic counter per (role, directionality) pair</li></ul>
+<p>This mirrors QUIC's allocation but is reapplied at the BTP layer for strict accounting. The two layers do not share counters.</p>
+<hr>
+<h2>8. Capabilities</h2>
+<p>BTP <strong>does not</strong> use cookies, bearer tokens, or session identifiers. Authorization is granted via <strong>capabilities</strong> — macaroon-style tokens that bind a server-only root key to a list of typed caveats through a chained HMAC.</p>
+<h3>8.1 Encoding</h3>
+<pre><code>Capability {
+    root_id  : string,           ; opaque server-key identifier
+    caveats  : list&lt;Caveat&gt;,
+    tag      : 32 bytes,          ; MAC chain final value
+}</code></pre>
+<p>The tag is computed as:</p>
+<pre><code>tag0  = MAC(root_key, root_id)
+tag_i = MAC(tag_{i-1}, cbor(caveat_i))</code></pre>
+<h3>8.2 Caveat registry</h3>
+<p>Caveats are typed predicates. Unknown caveats <strong>MUST</strong> be rejected.</p>
+<table><thead><tr><th>Variant</th><th>Body</th><th>Predicate</th></tr></thead><tbody><tr><td>PathPrefix</td><td><code>prefix: string</code></td><td>request path starts with <code>prefix</code></td></tr><tr><td>Before</td><td><code>unix_secs: u64</code></td><td>request time &lt; <code>unix_secs</code></td></tr><tr><td>After</td><td><code>unix_secs: u64</code></td><td>request time ≥ <code>unix_secs</code></td></tr><tr><td>Audience</td><td><code>id: string</code></td><td>server identity fingerprint hex == <code>id</code></td></tr><tr><td>Methods</td><td><code>allow: bytes</code></td><td>request method ∈ <code>allow</code></td></tr><tr><td>Nonce</td><td><code>nonce: 16 bytes</code></td><td>server-tracked uniqueness (replay defense)</td></tr><tr><td>MaxBytes</td><td><code>bytes: u64</code></td><td>bytes delivered under this cap ≤ <code>bytes</code></td></tr></tbody></table>
+<h3>8.3 Attenuation</h3>
+<p>Any holder of a capability MAY produce an <strong>attenuated</strong> capability by appending a new caveat and extending the HMAC chain. Attenuation is monotonic: caveats can only <em>restrict</em> — never relax — the cap.</p>
+<h3>8.4 Verification</h3>
+<p>A server <strong>MUST</strong>:</p>
+<ol><li>Recompute the HMAC chain using its root key for <code>root_id</code>.</li><li>Compare the final value to <code>tag</code> in constant time.</li><li>Evaluate every caveat predicate against the request context.</li><li>Reject if any check fails. The CLOSE reason on the relevant stream</li></ol>
+<p>   is <code>0x0020</code>.</p>
+<hr>
+<h2>9. The <code>.btp</code> document format</h2>
+<p>A <code>.btp</code> file is the primary content type carried by BTP. It is binary, signed, and content-addressed at the block level.</p>
+<h3>9.1 Layout</h3>
+<pre><code>file = magic || cbor(Document)
+magic = "BTP\x01"
+
+Document {
+    manifest    : Manifest,
+    bodies      : list&lt;bytes&gt;,        ; same length and order as manifest.blocks
+    signature   : Signature,           ; over the canonical hash
+}
+
+Manifest {
+    title         : string,
+    lang          : string,
+    author        : PublicKey,
+    blocks        : list&lt;BlockHeader&gt;,
+    created_unix  : Option&lt;u64&gt;,
+}
+
+BlockHeader {
+    kind     : BlockType,
+    digest   : 32 bytes,                ; blake3 of body
+    size     : u64,
+    policy   : Option&lt;u16&gt;,             ; for sandboxed HTML, profile version
+}</code></pre>
+<h3>9.2 Canonical hash</h3>
+<p>The hash signed by the author is:</p>
+<pre><code>H = blake3( magic || cbor(manifest) || body_1 || body_2 || ... || body_n )</code></pre>
+<p>Clients <strong>MUST</strong> recompute <code>H</code> and verify <code>signature</code> against <code>manifest.author</code> before rendering.</p>
+<h3>9.3 Block-type registry</h3>
+<table><thead><tr><th>Variant</th><th>Description</th></tr></thead><tbody><tr><td>TextPlain</td><td>UTF-8 plain text</td></tr><tr><td>TextMarkdown</td><td>CommonMark + GFM tables; no raw HTML</td></tr><tr><td>TextHtmlSandboxed</td><td>HTML rendered under a strict sandbox (see §9.3.1)</td></tr><tr><td>ImagePng / Webp / Avif</td><td>Bitmap; dimensions declared, max size enforced</td></tr><tr><td>LinkBTP</td><td>Outbound link to another <code>btp:</code> URL</td></tr><tr><td>EmbedBTP</td><td>Inline include of another <code>.btp</code> document</td></tr></tbody></table>
+<h4>9.3.1 Sandboxed HTML</h4>
+<p>Profile version 1 forbids:</p>
+<ul><li><code>&lt;script&gt;</code>, event-handler attributes (<code>onload</code>, etc.), <code>javascript:</code> URIs</li><li><code>&lt;iframe&gt;</code>, <code>&lt;object&gt;</code>, <code>&lt;embed&gt;</code>, <code>&lt;applet&gt;</code></li><li>Any remote resource (<code>href</code>/<code>src</code> pointing to schemes other than</li></ul>
+<p>  <code>btp:</code> or <code>data:</code> with explicit author signature)</p>
+<ul><li>Web fonts loaded over the network</li><li>WebAssembly, WebRTC, WebUSB, all browser-Web-* APIs</li></ul>
+<p>Renderers <strong>MUST</strong> enforce these constraints at parse time, not by CSP header. CSP is a defense in depth, not the boundary.</p>
+<hr>
+<h2>10. Key transparency</h2>
+<p>Every origin signing key <strong>MUST</strong> be witnessed in a public Merkle log. Servers append a SIGCHAIN frame to each RESPONSE that includes:</p>
+<ul><li>the ML-DSA-87 signature over the canonical response content hash, and</li><li>a Merkle inclusion proof for the signer's <code>keyhash</code> against a recent</li></ul>
+<p>  log root.</p>
+<p>Clients <strong>MUST</strong> maintain a recent set of acceptable log roots (either out-of-band pinned or fetched from a witness quorum) and reject responses whose proof does not chain to one of those roots.</p>
+<p>Logs are append-only. Origins <strong>MUST NOT</strong> rotate keys without first publishing a "key-rotation" record signed by the prior key.</p>
+<hr>
+<h2>11. Privacy and side-channel hygiene</h2>
+<h3>11.1 Banned identifiers</h3>
+<p>A BTP implementation <strong>MUST NOT</strong> send any of the following at any layer:</p>
+<ul><li>Cookies, set-cookie equivalents, persistent client state keyed to origin</li><li>A <code>User-Agent</code>-equivalent string</li><li>A <code>Referer</code>-equivalent header</li><li>Any persistent client-side identifier beyond what is necessary for an</li></ul>
+<p>  in-flight transaction</p>
+<p>User preferences (language, accessibility) are negotiated via content-side mechanisms inside <code>.btp</code>, not via per-request headers.</p>
+<h3>11.2 Padding</h3>
+<p>In the "Production" profile (enabled by default), all DATA payloads <strong>MUST</strong> be padded with zero bytes to the next 64-byte boundary. The padding length is conveyed by the <code>length</code> field in RESPONSE; bytes beyond <code>length</code> are discarded by the client. The transport's AEAD masks the padding bytes from observers.</p>
+<h3>11.3 Constant-rate idle</h3>
+<p>Connections SHOULD emit PING frames at a configurable constant rate during idle periods to mask user activity from the path. Default cadence: 2 Hz with 32-byte random nonces.</p>
+<hr>
+<h2>12. Threat model</h2>
+<p>Adversaries BTP is designed to defeat:</p>
+<ol><li><strong>Quantum adversary</strong> (offline harvest-now-decrypt-later) — mitigated</li></ol>
+<p>   by the post-quantum cipher suite end-to-end.</p>
+<ol><li><strong>Hostile CA / hostile DNS</strong> — mitigated by BTP-RR + DNSSEC and</li></ol>
+<p>   transparency log inclusion proofs.</p>
+<ol><li><strong>Hostile origin serving inconsistent content</strong> — mitigated by content</li></ol>
+<p>   addressing plus signed transparency logs of served digests.</p>
+<ol><li><strong>Network adversary</strong> — mitigated by Evelin AEAD and replay window.</li><li><strong>Cross-origin tracker</strong> — mitigated by per-origin connection</li></ol>
+<p>   isolation, banned identifiers, and capabilities replacing cookies.</p>
+<ol><li><strong>Malicious document author</strong> — mitigated by closed block-type</li></ol>
+<p>   registry, sandboxed HTML profile, no scripting.</p>
+<p>Adversaries BTP does <strong>not</strong> defeat:</p>
+<ul><li>A compromised endpoint (your machine is captured): no protocol can</li></ul>
+<p>  help here.</p>
+<ul><li>A traffic analysis adversary with packet-level metadata access over</li></ul>
+<p>  long periods: BTP's padding and constant-rate idle raise the cost   but do not eliminate this.</p>
+<ul><li>Anonymity from the server (use Tor or similar).</li></ul>
+<hr>
+<h2>13. Versioning</h2>
+<p>The <code>VERSION</code> constant in this specification is <code>1</code>. Future versions <strong>MUST</strong> be expressed as new specification documents and <strong>MUST NOT</strong> silently reinterpret existing frame types or caveat variants. Servers that speak multiple versions advertise them via separate transport ALPN-equivalent codes.</p>
+<hr>
+<h2>14. IANA considerations</h2>
+<ul><li>URL scheme: <code>btp</code></li><li>Default UDP port: 4434 (reserved here; permanent allocation requested)</li><li>DNS RR type: <code>BTP</code> (numeric code to be assigned)</li></ul>
+<hr>
+<h2>15. References</h2>
+<ul><li>RFC 2119 / RFC 8174 — Requirement keywords.</li><li>RFC 8949 — Concise Binary Object Representation (CBOR).</li><li>RFC 9000 — QUIC (varint encoding, stream-id convention).</li><li>FIPS 203 — Module-Lattice-Based Key-Encapsulation Mechanism Standard.</li><li>FIPS 204 — Module-Lattice-Based Digital Signature Standard.</li><li>"Macaroons: Cookies with Contextual Caveats for Decentralized</li></ul>
+<p>  Authorization in the Cloud", Birgisson et al., NDSS 2014.</p>
+<hr>
+<h2>Appendix A. Errata</h2>
+<p>None yet — this is the first published draft.</p>
+<h2>Appendix B. Implementation notes</h2>
+<p>The reference implementation lives in the <code>btp</code> Rust crate alongside this specification. The <code>btp-cli</code> binary (<code>btpctl</code>) exercises every non-transport part of the protocol. The <code>Loopback</code> transport in <code>btp::transport</code> is a synchronous in-memory queue and is <strong>not</strong> a conforming Evelin substitute — wire the real Evelin transport for network deployments.</p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

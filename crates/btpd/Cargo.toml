@@ -1,0 +1,25 @@
+[package]
+name = "btpd"
+description = "btpd — the reference BTP server daemon. Serves a directory of .btp documents over TCP."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "btpd"
+path = "src/main.rs"
+
+[dependencies]
+btp = { path = "../btp" }
+clap.workspace = true
+ciborium.workspace = true
+hex.workspace = true
+serde_json.workspace = true
+reqwest = { workspace = true, features = ["blocking"] }
+
+[lints.rust]
+unsafe_code = "forbid"

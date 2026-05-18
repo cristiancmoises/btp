@@ -1,0 +1,179 @@
+.\" Manpage for the BTP file format
+.TH BTP 5 "May 2026" "BTP 0.5" "BTP File Formats"
+.SH NAME
+btp \- Berkeley Transport Protocol document format
+.SH DESCRIPTION
+A
+.B .btp
+file is a canonically-encoded CBOR record containing a signed
+document. The format is post-quantum-secure (ML-DSA-87 signatures,
+FIPS 204) with optional development fallback to Ed25519.
+.PP
+This page documents the v1 wire format. The full normative
+specification is
+.B SPEC.md
+in the source distribution.
+.SH STRUCTURE
+A
+.B .btp
+file has three top-level fields:
+.PP
+.RS
+.nf
+{
+    "manifest":  <Manifest>,
+    "bodies":    [ <bytes>, <bytes>, ... ],
+    "signature": <Signature>
+}
+.fi
+.RE
+.PP
+The
+.B manifest
+is the signed portion. The
+.B signature
+covers the canonical CBOR encoding of the manifest plus the BLAKE3
+hash of each body in order. The
+.B bodies
+field contains the raw block bytes referenced by the manifest's
+block headers.
+.SH MANIFEST
+.RS
+.nf
+Manifest {
+    version:    u8,             // currently 1
+    title:      string,         // utf-8, max 1024 bytes
+    lang:       string,         // BCP-47 tag, max 32 bytes
+    created_at: u64,            // unix seconds
+    author:     PublicKey,      // ML-DSA-87 or Ed25519 pubkey
+    blocks:     [BlockHeader],  // up to 64 entries
+}
+
+BlockHeader {
+    kind:   BlockType,          // see "Block kinds"
+    size:   u32,                // body length in bytes, max 16 MiB
+    hash:   [u8; 32],           // BLAKE3 of body
+}
+
+PublicKey {
+    suite:  Suite,              // 0 = Ed25519 (dev), 1 = ML-DSA-87
+    bytes:  bytes,              // 32 or 2592 bytes
+}
+
+Signature {
+    suite:  Suite,
+    bytes:  bytes,              // 64 (Ed25519) or 4627 (ML-DSA-87)
+}
+.fi
+.RE
+.SH BLOCK KINDS
+.TP
+.B TextPlain
+UTF-8 text, no markup.
+.TP
+.B TextMarkdown
+CommonMark (RFC 7763) UTF-8.
+.TP
+.B TextHtmlSandboxed
+HTML subset defined in SPEC-HTML-PROFILE: no script tags, no
+event handlers, no external resources, allowed tags only.
+.TP
+.B ImagePng, ImageJpeg, ImageWebp
+Raster images.
+.TP
+.B ImageSvg
+SVG with sandboxing (no script, no foreignObject, no external
+references).
+.TP
+.B AudioOpus, AudioFlac
+Audio.
+.TP
+.B VideoAv1
+Video.
+.TP
+.B OriginCardJson
+Origin metadata: name, contact, key fingerprint, witness list.
+.TP
+.B BinaryOpaque
+Application-defined bytes. Renderers ignore.
+.SH SIZE LIMITS
+The protocol enforces the following hard caps at parse time
+(formally verified by Kani; see SECURITY-VERIFICATION.md):
+.PP
+.RS
+.nf
+title:      1024 bytes  (MAX_TITLE_BYTES)
+lang:         32 bytes  (MAX_LANG_BYTES)
+blocks:       64 entries (MAX_BLOCKS)
+body:         16 MiB    (per block)
+total file:  256 MiB    (defense-in-depth)
+.fi
+.RE
+.PP
+Parsers must reject documents exceeding any of these limits.
+.SH SIGNATURE VERIFICATION
+Verification proceeds as follows:
+.IP 1. 3
+Decode the CBOR. Reject if any size cap is exceeded.
+.IP 2. 3
+For each block, compute BLAKE3 of the body and compare against the
+manifest's
+.B BlockHeader.hash
+field. Reject on mismatch.
+.IP 3. 3
+Build the signing message: canonical CBOR of the manifest, prefixed
+by the context string
+.B "BTP/v1"
+and the suite tag.
+.IP 4. 3
+Verify the signature against the manifest's
+.B author
+public key.
+.PP
+The context string and suite tag prevent cross-protocol replay:
+a signature valid for one BTP version, suite, or context will not
+verify under another.
+.SH CANONICAL CBOR
+BTP requires canonical CBOR (RFC 8949 Section 4.2) for the
+manifest. Specifically:
+.IP \[bu] 2
+Integers in shortest form.
+.IP \[bu] 2
+Map keys in deterministic order (lexicographic on encoded key).
+.IP \[bu] 2
+No floating-point.
+.IP \[bu] 2
+No indefinite-length encodings.
+.PP
+The signature covers the canonical encoding; non-canonical input
+will not round-trip and will fail verification.
+.SH EXAMPLES
+.SS Decoding a .btp file with the reference parser
+.nf
+.RS
+$ btpctl doc show example.btp
+title:       Example
+lang:        en
+created_at:  1747497600
+author:      ml-dsa-87:11223344...
+blocks:
+  [0] TextMarkdown    340 bytes  hash=abc123...
+  [1] ImagePng     128 KiB        hash=def456...
+signature:   ml-dsa-87:ffeeddcc... [ok]
+.RE
+.fi
+.SH SEE ALSO
+.BR btpctl (1),
+.BR btpd (8),
+.BR btpview (1)
+.PP
+Source specification:
+.IR SPEC.md ,
+.IR SPEC-HTML-PROFILE.md
+.PP
+RFC 8949 (CBOR), FIPS 204 (ML-DSA), FIPS 203 (ML-KEM).
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH COPYRIGHT
+The format specification is published under CC-BY-4.0. Reference
+implementation under AGPL-3.0-or-later.

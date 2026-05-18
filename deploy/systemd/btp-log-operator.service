@@ -1,0 +1,52 @@
+[Unit]
+Description=BTP transparency-log operator
+Documentation=man:btp-log-operator(8) https://btp.securityops.co
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/btp-log-operator \
+    --bind 127.0.0.1:8443 \
+    --key /etc/btp-log/key.bin \
+    --tree /var/lib/btp-log
+
+User=btp-log
+Group=btp-log
+
+ReadWritePaths=/var/lib/btp-log
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @reboot
+
+LimitNOFILE=8192
+LimitNPROC=128
+TasksMax=64
+MemoryMax=512M
+
+Restart=on-failure
+RestartSec=5s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=btp-log-operator
+Environment=BTP_LOG=btp_log_operator=info
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,100 @@
+.\" Manpage for btp-witness
+.TH BTP-WITNESS 8 "May 2026" "btp-witness 0.5" "BTP Manual"
+.SH NAME
+btp-witness \- BTP transparency-log witness daemon
+.SH SYNOPSIS
+.B btp-witness
+[\fB\-\-bind\fR \fIADDR:PORT\fR]
+[\fB\-\-key\fR \fIPATH\fR]
+[\fB\-\-state\fR \fIDIR\fR]
+[\fB\-\-known-operator\fR \fIURL=PUBKEY\fR ...]
+.SH DESCRIPTION
+.B btp-witness
+is the BTP witness daemon. It cosigns transparency-log tree heads
+(STHs) produced by an
+.BR btp-log-operator (8),
+providing independent cryptographic attestation that the log has
+not equivocated.
+.PP
+A witness records every STH it has ever cosigned. If the operator
+attempts to present a different log to different clients
+(a so-called split-view attack), the witness will refuse to
+cosign the second tree head whose index conflicts with one it has
+already attested.
+.PP
+The BTP trust model requires
+.IB N
+witnesses with threshold
+.IB k\ <=\ N
+cosignatures on every STH consumed by clients. Witnesses should
+be operated by parties independent of the log operator and of
+each other.
+.SH OPTIONS
+.TP
+.B \-\-bind \fIADDR:PORT\fR
+HTTP listen address. Default
+.BR 127.0.0.1:9443 .
+.TP
+.B \-\-key \fIPATH\fR
+ML-DSA-87 signing key for this witness. Required.
+.TP
+.B \-\-state \fIDIR\fR
+Persistent state directory. The witness writes one record per
+cosigned STH plus a journal for crash recovery. Default
+.BR /var/lib/btp-witness .
+.TP
+.B \-\-known-operator \fIURL=PUBKEY\fR
+Register a known operator with its expected pubkey. The witness
+will only cosign STHs whose author key matches a registered
+operator. May be repeated.
+.SH EXIT STATUS
+.TP
+.B 0
+Clean shutdown.
+.TP
+.B 1
+Configuration error.
+.TP
+.B 2
+State corruption detected at startup.
+.SH HTTP API
+The witness exposes the following endpoints (see
+SPEC-OPERATOR-WITNESS-API.md for the full schema):
+.TP
+.B POST /v1/witness/cosign
+Submit an STH for cosigning. Body: JSON with the STH. Response:
+JSON with the witness signature or an error indicating split-view
+detection.
+.TP
+.B GET /v1/witness/pubkey
+Return the witness's public key.
+.TP
+.B GET /v1/witness/health
+Liveness probe.
+.SH FILES
+.TP
+.B /var/lib/btp-witness/cosigns/
+One file per cosigned STH, named by operator+tree-size.
+.TP
+.B /var/lib/btp-witness/journal.log
+Append-only journal for crash recovery.
+.SH SECURITY
+The witness key is the trust root. Compromise allows an attacker
+to forge cosignatures for any STH, defeating split-view detection.
+The shipped systemd unit runs btp-witness as an unprivileged user
+with read-only home, no capabilities, and a private namespace.
+.PP
+Witnesses MUST be operated independently of the log operator.
+Co-locating witness and operator on the same host or under the
+same administrative authority eliminates the security guarantee.
+.SH SEE ALSO
+.BR btpctl (1),
+.BR btpd (8),
+.BR btp-log-operator (8),
+.BR btp (5)
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH COPYRIGHT
+Copyright (C) 2026 Cristian Cezar Moisés.
+.br
+Licensed under AGPL-3.0-or-later.

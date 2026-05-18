@@ -1,0 +1,240 @@
+.\" Manpage for btpctl
+.\" Contact sac@securityops.co to correct errors or typos.
+.TH BTPCTL 1 "May 2026" "btpctl 0.5" "BTP Manual"
+.SH NAME
+btpctl \- BTP protocol command-line tool
+.SH SYNOPSIS
+.B btpctl
+.I COMMAND
+[\fIOPTIONS\fR]
+.SH DESCRIPTION
+.B btpctl
+is the command-line front end for the Berkeley Transport Protocol
+(BTP), a post-quantum signed-document transport. It can generate
+identity keys, compose and verify
+.B .btp
+documents, issue and verify capabilities, fetch documents from a
+.BR btpd (8)
+server, and manage trust bundles with witness cosignatures.
+.PP
+For protocol details see
+.BR btp (5)
+and the SPEC.md file shipped with the source distribution.
+.SH COMMANDS
+.TP
+.B genkey
+Generate an identity keypair (currently a developmental Ed25519
+key; production builds use ML-DSA-87 via
+.BR btpd (8)).
+The output is written to standard output as two hex-encoded lines
+(secret key, public key).
+.TP
+.B doc new \fI[--add-block KIND:PATH ...]\fR \fItitle\fR \fIlang\fR \fIsk_hex\fR \fIpk_hex\fR
+Compose a
+.B .btp
+document. Each
+.B --add-block
+flag adds one block of the given kind. Recognised kinds:
+.IR TextPlain ,
+.IR TextMarkdown ,
+.IR TextHtmlSandboxed ,
+.IR ImagePng ,
+.IR ImageJpeg ,
+.IR ImageSvg ,
+.IR AudioOpus ,
+.IR VideoAv1 ,
+.I OriginCardJson
+and others (see
+.BR btp (5)).
+The signed document is written to standard output in canonical
+CBOR encoding.
+.TP
+.B doc verify \fIpath\fR
+Verify the signature on a
+.B .btp
+document. Exits with status 0 on success, non-zero on any
+verification failure. The signature is checked against the
+author public key embedded in the document's manifest.
+.TP
+.B doc show \fIpath\fR \fI[--block N]\fR
+Pretty-print a
+.B .btp
+document. With
+.B --block
+.IR N ,
+extract the
+.IR N -th
+block body to standard output. Without it, list the manifest
+metadata and a summary of each block.
+.TP
+.B cap issue \fI--root-key HEX\fR \fI--subject SUBJ\fR \fI--resource RES\fR \fI[--ttl SECS]\fR
+Issue a BTP capability token. Capabilities are HMAC-protected and
+bind a subject to a resource for a bounded lifetime. The root key
+is provided on the command line as hex (use
+.B BTP_ROOT_KEY=...
+in the environment to avoid leaking it via
+.IR /proc ).
+.TP
+.B cap verify \fI--root-key HEX\fR \fI--token TOKEN\fR \fI--context CTX\fR
+Verify a capability token against the expected subject/resource
+context. Exits 0 on success.
+.TP
+.B fetch \fIBTP_URL\fR \fI[--transport KIND]\fR
+Fetch a document from a
+.BR btpd (8)
+origin over the BTP wire protocol. URLs have the form:
+.RS
+.IP
+.B btp://host[:port]/path
+.RE
+.IP
+Output is the raw
+.B .btp
+bytes on standard output; pipe to
+.B btpctl doc show
+or save to a file.
+.IP
+The
+.B \-\-transport
+flag (Sprint 7+) selects the wire-layer transport. Values:
+.B evelin
+(default in v0.6+),
+.B pq
+(deprecated, removed in v0.8),
+.BR loopback .
+See
+.BR btpd (8)
+for transport details and
+.B SPEC-EVELIN-MIGRATION.md
+for the operator migration recipe.
+.TP
+.B trust fetch-anchor \fI--operator URL\fR \fI--witness URL ...\fR \fI--threshold N\fR \fI--origin ORIGIN\fR \fI--out BUNDLE\fR
+Bootstrap a trust bundle from a transparency log operator and one
+or more witnesses. The bundle records the operator's signed tree
+head (STH) along with witness cosignatures, providing a
+verifiable anchor for the named origin. Threshold
+.I N
+witnesses must cosign for the bundle to be accepted at verify
+time.
+.TP
+.B trust submit-origin \fI--operator URL\fR \fI--origin ORIGIN\fR \fI--pk-hex HEX\fR
+Submit an origin's public key to the transparency log operator.
+.TP
+.B trust list \fIBUNDLE\fR
+Pretty-print the contents of a trust bundle.
+.TP
+.B echo
+Run an in-process echo server using the loopback transport. Useful
+for local protocol testing without networking.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+General error (invalid argument, file not found, network failure).
+.TP
+.B 2
+Signature verification failed.
+.TP
+.B 3
+Capability verification failed.
+.SH ENVIRONMENT
+.TP
+.B BTP_ROOT_KEY
+Hex-encoded HMAC root key for capability operations. Preferred
+over
+.B --root-key
+on the command line, which exposes the key to
+.IR /proc/PID/cmdline .
+.TP
+.B BTP_LOG
+Logging filter passed to
+.IR tracing-subscriber .
+Example: \fBBTP_LOG=btp=debug\fR.
+.TP
+.B BTP_TRUST_BUNDLE
+Path to a default trust bundle, used when
+.B --bundle
+is not specified.
+.SH FILES
+.TP
+.I .btp
+Canonical CBOR-encoded BTP documents. See
+.BR btp (5).
+.TP
+.I bundle.json
+JSON trust anchor with operator STH and witness cosignatures.
+.SH EXAMPLES
+.SS Generate an identity and compose a document
+.nf
+.RS
+$ btpctl genkey
+sk=ed25519:a1b2c3...
+pk=ed25519:11223344...
+
+$ btpctl doc new "Hello" en \\
+    --add-block TextPlain:body.txt \\
+    a1b2c3... 11223344... > hello.btp
+
+$ btpctl doc verify hello.btp
+ok
+.RE
+.fi
+.SS Fetch a document over the network
+.nf
+.RS
+$ btpctl fetch btp://btp.securityops.co/index | btpctl doc show /dev/stdin
+.RE
+.fi
+.SS Bootstrap a trust bundle with three witnesses, threshold 2
+.nf
+.RS
+$ btpctl trust fetch-anchor \\
+    --operator http://operator.example/8443 \\
+    --witness  http://w1.example:9443 \\
+    --witness  http://w2.example:9444 \\
+    --witness  http://w3.example:9445 \\
+    --threshold 2 \\
+    --origin example.btp \\
+    --out bundle.json
+.RE
+.fi
+.SH SECURITY
+The
+.B btpctl cap issue
+and
+.B btpctl cap verify
+subcommands accept the HMAC root key on the command line, which is
+visible to other local users via
+.IR /proc/PID/cmdline .
+Prefer the
+.B BTP_ROOT_KEY
+environment variable for production use.
+.PP
+Identity keys produced by
+.B btpctl genkey
+are written to standard output and never stored. The caller is
+responsible for safe storage. For production deployments, use a
+hardware-backed keystore or, on Android, the BTP app's
+Keystore-wrapped key.
+.PP
+For the formal verification framework and known limitations, see
+.B SECURITY-VERIFICATION.md
+in the source distribution.
+.SH SEE ALSO
+.BR btpd (8),
+.BR btpview (1),
+.BR btp (5),
+.BR btp-witness (8),
+.BR btp-log-operator (8)
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH REPORTING BUGS
+Issues: https://git.securityops.co/cristiancmoises/btp/issues
+.br
+Security: sac@securityops.co
+.SH COPYRIGHT
+Copyright (C) 2026 Cristian Cezar Moisés.
+.br
+Licensed under AGPL-3.0-or-later. Commercial licenses available.

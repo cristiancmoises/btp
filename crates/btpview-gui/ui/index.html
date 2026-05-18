@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BTPView — In Code We Trust</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">BTPView</div>
+  <form id="addrform" class="addrbar">
+    <input
+      id="addr"
+      type="text"
+      placeholder="btp://origin.btp.securityops.co/"
+      autocomplete="off"
+      spellcheck="false">
+    <input
+      id="fpr"
+      type="text"
+      placeholder="optional: pin fingerprint (hex)"
+      autocomplete="off"
+      spellcheck="false">
+    <button id="go" type="submit">Go</button>
+  </form>
+  <button class="iconbtn" id="histbtn" title="History">⌚</button>
+  <button class="iconbtn" id="infobtn" title="About">ⓘ</button>
+</header>
+
+<main id="main">
+  <section id="welcome" class="welcome">
+    <h1>BTPView</h1>
+    <p class="tagline">A post-quantum browser for the BTP network.</p>
+    <p>Enter a <code>btp://</code> address above to fetch and render a signed document.</p>
+    <ul class="features">
+      <li><strong>ML-KEM-1024</strong> + <strong>ChaCha20-Poly1305</strong> transport</li>
+      <li><strong>ML-DSA-87</strong> author signatures, verified before rendering</li>
+      <li>No CAs, no cookies, no JavaScript from origins</li>
+      <li>Images are inlined from the signed document; no remote fetches</li>
+    </ul>
+    <p class="muted">In Code We Trust.</p>
+  </section>
+
+  <section id="doc" class="doc" hidden></section>
+
+  <section id="error" class="error" hidden>
+    <h2>Failed to load</h2>
+    <pre id="errmsg"></pre>
+  </section>
+</main>
+
+<aside id="history" class="overlay" hidden>
+  <div class="overlay-card">
+    <header>
+      <h2>History</h2>
+      <button class="iconbtn" id="histclose" aria-label="Close">✕</button>
+    </header>
+    <div id="histlist" class="histlist"><em>Loading…</em></div>
+    <footer>
+      <button id="histclear" class="danger">Clear history</button>
+    </footer>
+  </div>
+</aside>
+
+<aside id="info" class="overlay" hidden>
+  <div class="overlay-card">
+    <header>
+      <h2>About BTPView</h2>
+      <button class="iconbtn" id="infoclose" aria-label="Close">✕</button>
+    </header>
+    <div id="infobody"><em>Loading…</em></div>
+  </div>
+</aside>
+
+<footer class="statusbar">
+  <span id="status" class="status">ready</span>
+  <span id="fprshown" class="status-fpr"></span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

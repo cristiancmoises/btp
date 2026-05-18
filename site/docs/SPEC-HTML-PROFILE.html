@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPEC-HTML-PROFILE — Sandboxed HTML Profile for BTP Documents — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html" class="current">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>SPEC-HTML-PROFILE — Sandboxed HTML Profile for BTP Documents</h1>
+<p><strong>Status:</strong> Normative addendum to <code>SPEC.md</code> §9.3. <strong>Version:</strong> 1 (v0.1). <strong>Editor:</strong> berkeley.</p>
+<p>This document specifies the exact subset of HTML that BTP renderers MUST accept inside a <code>TextHtmlSandboxed</code> block. It closes audit finding LOW-5 (sandboxed-HTML profile not formally specified).</p>
+<h2>1. Goals</h2>
+<p>The sandboxed-HTML profile exists so that a signed BTP document can carry rich formatting without dragging in the security surface of arbitrary HTML. The profile MUST:</p>
+<ol><li>Allow common semantic markup (headings, paragraphs, lists,</li></ol>
+<p>   emphasis, links, tables, code blocks, blockquotes).</p>
+<ol><li>Forbid all script execution.</li><li>Forbid all resource fetches that would reach the network or</li></ol>
+<p>   filesystem (no <code>src</code>, <code>href</code> to external schemes other than the    intra-document anchor form, no <code>&lt;img&gt;</code> with remote URLs, no    <code>&lt;iframe&gt;</code>, no <code>&lt;object&gt;</code>, no <code>&lt;embed&gt;</code>).</p>
+<ol><li>Forbid every construct whose effect depends on browser state</li></ol>
+<p>   (forms, autofocus, accesskey, contenteditable).</p>
+<ol><li>Be losslessly normalizable to a single canonical byte form so a</li></ol>
+<p>   renderer can verify the block's BLAKE3 digest unambiguously.</p>
+<p>The profile is intentionally smaller than HTML5. A document that needs functionality outside the profile MUST use a different block type (Markdown is the usual escape hatch) rather than expand the sandbox.</p>
+<h2>2. Allowed elements</h2>
+<p>The following element names are accepted. Any other element MUST be rejected at parse time.</p>
+<h3>2.1 Block-level</h3>
+<ul><li><code>p</code>, <code>div</code>, <code>section</code>, <code>article</code>, <code>aside</code>, <code>header</code>, <code>footer</code></li><li><code>h1</code>, <code>h2</code>, <code>h3</code>, <code>h4</code>, <code>h5</code>, <code>h6</code></li><li><code>ul</code>, <code>ol</code>, <code>li</code></li><li><code>dl</code>, <code>dt</code>, <code>dd</code></li><li><code>blockquote</code>, <code>pre</code></li><li><code>hr</code></li><li><code>table</code>, <code>thead</code>, <code>tbody</code>, <code>tfoot</code>, <code>tr</code>, <code>th</code>, <code>td</code>, <code>caption</code></li><li><code>figure</code>, <code>figcaption</code></li></ul>
+<h3>2.2 Inline</h3>
+<ul><li><code>a</code> (constrained — see §3.2)</li><li><code>span</code></li><li><code>strong</code>, <code>em</code>, <code>b</code>, <code>i</code>, <code>u</code>, <code>s</code>, <code>mark</code>, <code>small</code>, <code>sub</code>, <code>sup</code></li><li><code>code</code>, <code>kbd</code>, <code>samp</code>, <code>var</code></li><li><code>br</code></li><li><code>cite</code>, <code>q</code>, <code>abbr</code>, <code>dfn</code>, <code>time</code></li></ul>
+<h3>2.3 Explicitly forbidden</h3>
+<ul><li><code>script</code>, <code>style</code>, <code>link</code>, <code>meta</code>, <code>base</code> — execution / state</li><li><code>iframe</code>, <code>frame</code>, <code>frameset</code>, <code>object</code>, <code>embed</code>, <code>applet</code> — embedding</li><li><code>form</code>, <code>input</code>, <code>textarea</code>, <code>select</code>, <code>button</code>, <code>option</code>, <code>label</code>,</li></ul>
+<p>  <code>fieldset</code>, <code>legend</code>, <code>datalist</code>, <code>output</code>, <code>progress</code>, <code>meter</code> — forms</p>
+<ul><li><code>img</code>, <code>picture</code>, <code>source</code>, <code>video</code>, <code>audio</code>, <code>track</code>, <code>canvas</code>,</li></ul>
+<p>  <code>svg</code>, <code>math</code> — external resources or programmable surfaces</p>
+<ul><li><code>template</code>, <code>slot</code>, <code>dialog</code>, <code>details</code>, <code>summary</code> — interactivity</li><li>Any HTML5 custom element (containing <code>-</code>)</li></ul>
+<h2>3. Allowed attributes</h2>
+<p>Attributes not on the explicit allowlist below MUST be stripped. This is a closed set, not an exclusion list. Anything unrecognised goes away.</p>
+<h3>3.1 Global (allowed on any allowed element)</h3>
+<ul><li><code>id</code> — must match <code>^[A-Za-z][A-Za-z0-9_-]{0,63}$</code>. Used for</li></ul>
+<p>  intra-document fragment links only.</p>
+<ul><li><code>lang</code> — must match BCP 47, validated against the same character</li></ul>
+<p>  class the document manifest uses.</p>
+<ul><li><code>dir</code> — <code>ltr</code> or <code>rtl</code> only.</li><li><code>title</code> — plain text, max 256 bytes after normalization.</li></ul>
+<p>Explicitly forbidden globally: <code>style</code>, <code>class</code>, <code>tabindex</code>, <code>accesskey</code>, <code>contenteditable</code>, <code>draggable</code>, <code>spellcheck</code>, <code>autofocus</code>, every <code>on*</code> event handler, every <code>data-<em></code> attribute, every <code>aria-</em></code> attribute (the profile is not yet ARIA-aware; future version may add a vetted subset).</p>
+<h3>3.2 Element-specific</h3>
+<ul><li><code>a</code>:</li></ul>
+<p>  - <code>href</code> REQUIRED, MUST match one of:     - <code>^#[A-Za-z][A-Za-z0-9_-]{0,63}$</code> — intra-document fragment     - <code>^btp://</code> and parse via <code>btp::url::parse</code> — cross-origin link   - No <code>target</code>, no <code>rel</code>, no <code>download</code>. The renderer chooses the     target and applies <code>rel=noopener noreferrer</code> for any <code>btp://</code> link.</p>
+<ul><li><code>blockquote</code>:</li></ul>
+<p>  - <code>cite</code> OPTIONAL, must parse via <code>btp::url::parse</code> if present.</p>
+<ul><li><code>q</code>:</li></ul>
+<p>  - <code>cite</code> OPTIONAL, same constraint.</p>
+<ul><li><code>time</code>:</li></ul>
+<p>  - <code>datetime</code> OPTIONAL, must match ISO 8601 date or date-time.</p>
+<ul><li><code>ol</code>:</li></ul>
+<p>  - <code>start</code> OPTIONAL, must be a decimal integer in 1..=10000.   - <code>reversed</code> OPTIONAL, boolean attribute (no value).   - <code>type</code> OPTIONAL, one of <code>1 a A i I</code>.</p>
+<ul><li><code>td</code>, <code>th</code>:</li></ul>
+<p>  - <code>colspan</code>, <code>rowspan</code> OPTIONAL, decimal integers in 1..=1000.   - <code>scope</code> (on <code>th</code>) OPTIONAL, one of <code>row col rowgroup colgroup</code>.</p>
+<ul><li><code>code</code>, <code>pre</code>:</li></ul>
+<p>  - No attributes beyond global.</p>
+<p>All other elements: no element-specific attributes; only global.</p>
+<h2>4. Content rules</h2>
+<h3>4.1 Text content</h3>
+<p>Text is UTF-8. Any byte that decodes to a Unicode scalar in the following ranges MUST be rejected at parse time:</p>
+<ul><li>U+0000 (NUL)</li><li>U+0001..U+0008 (control)</li><li>U+000B (vertical tab)</li><li>U+000C (form feed)</li><li>U+000E..U+001F (control)</li><li>U+007F (DEL)</li><li>U+0080..U+009F (C1 controls)</li><li>Surrogates U+D800..U+DFFF</li><li>Noncharacters: U+FDD0..U+FDEF, U+FFFE, U+FFFF, and the</li></ul>
+<p>  U+nFFFE/U+nFFFF for n=1..16</p>
+<p>U+0009 (tab), U+000A (LF), U+000D (CR) are permitted.</p>
+<h3>4.2 Entity references</h3>
+<p>Only these named entities MUST be honoured: <code>&amp;amp;</code>, <code>&amp;lt;</code>, <code>&amp;gt;</code>, <code>&amp;quot;</code>, <code>&amp;apos;</code>. Numeric entities (<code>&amp;#NN;</code>, <code>&amp;#xHH;</code>) MUST be accepted but the resolved scalar MUST pass the §4.1 filter. All other named entities (<code>&amp;nbsp;</code>, <code>&amp;copy;</code>, etc.) MUST be rejected at parse time — the source MUST use the UTF-8 character directly.</p>
+<h3>4.3 Nesting</h3>
+<p>The profile inherits HTML5's content model for the allowed elements. Specifically:</p>
+<ul><li>Block-level elements MUST NOT appear inside inline elements</li><li><code>li</code> MUST appear only inside <code>ul</code> or <code>ol</code></li><li><code>dt</code>/<code>dd</code> MUST appear only inside <code>dl</code></li><li><code>tr</code> MUST appear only inside <code>table</code>/<code>thead</code>/<code>tbody</code>/<code>tfoot</code></li><li><code>th</code>/<code>td</code> MUST appear only inside <code>tr</code></li><li><code>caption</code>, <code>thead</code>, <code>tbody</code>, <code>tfoot</code> MUST appear only inside <code>table</code></li></ul>
+<p>A renderer encountering a nesting violation MUST treat the block as malformed and refuse to render it.</p>
+<h2>5. Canonical normalization</h2>
+<p>Before computing or verifying the block's BLAKE3 digest, the sandboxed-HTML bytes MUST be normalized to canonical form:</p>
+<ol><li><strong>Newlines.</strong> All <code>\r\n</code> and <code>\r</code> sequences MUST become <code>\n</code>.</li><li><strong>Element/attribute case.</strong> Element and attribute names MUST be</li></ol>
+<p>   ASCII-lowercased. (The profile is XML-shaped: case-sensitive    after normalization.)</p>
+<ol><li><strong>Attribute quoting.</strong> Attribute values MUST be double-quoted.</li></ol>
+<p>   Single quotes around an attribute value MUST be re-emitted as    double quotes, with embedded <code>"</code> becoming <code>&amp;quot;</code>.</p>
+<ol><li><strong>Attribute order.</strong> Attributes on a given element MUST be</li></ol>
+<p>   emitted in ASCII-sort order.</p>
+<ol><li><strong>Whitespace inside tags.</strong> Exactly one space between attribute</li></ol>
+<p>   pairs; no whitespace before <code>&gt;</code> or <code>/&gt;</code>.</p>
+<ol><li><strong>Self-closing.</strong> Void elements (<code>br</code>, <code>hr</code>) MUST be emitted</li></ol>
+<p>   as <code>&lt;br /&gt;</code> and <code>&lt;hr /&gt;</code> (XHTML-style self-close). No other    element MUST self-close.</p>
+<ol><li><strong>Entity output.</strong> Encode <code>&amp;</code>, <code>&lt;</code>, <code>&gt;</code> always; encode <code>"</code></li></ol>
+<p>   inside attribute values; do not encode <code>'</code>. No numeric    entities in the canonical output — write the UTF-8 character.</p>
+<p>This normalization is fixpoint: applying it twice produces the same bytes. A renderer MAY compute the digest over the canonical form. A document author MAY supply pre-canonicalized bytes; the renderer's normalization will leave them unchanged.</p>
+<h2>6. Renderer requirements</h2>
+<p>A conforming renderer:</p>
+<ol><li>MUST validate every input byte against §4.1 before parsing.</li><li>MUST parse the byte stream as if it were XML (well-formedness</li></ol>
+<p>   required: every opening tag has a matching close, attributes    are quoted, etc.). A non-well-formed input MUST be rejected.</p>
+<ol><li>MUST reject any element not in §2.1–2.2.</li><li>MUST strip any attribute not in §3.1–3.2.</li><li>MUST validate every allowed attribute value against the</li></ol>
+<p>   constraints in §3.</p>
+<ol><li>MUST canonicalize per §5 if it computes the block digest</li></ol>
+<p>   itself; otherwise it MUST treat the input bytes as canonical    and refuse to render if they don't match the digest in the    manifest.</p>
+<ol><li>MUST NOT make any network or filesystem fetch driven by the</li></ol>
+<p>   HTML content.</p>
+<ol><li>MUST NOT execute any code attached to the HTML.</li><li>MUST surface intra-document fragment links (<code>href="#id"</code>) and</li></ol>
+<p>   <code>btp://</code> cross-origin links to the user, but MUST traverse a    <code>btp://</code> link only after user action (no preloading, no    prefetch).</p>
+<h2>7. Threat-model coverage</h2>
+<table><thead><tr><th>Attack</th><th>Defense</th></tr></thead><tbody><tr><td>Script execution</td><td><code>script</code>/<code>on*</code>/<code>javascript:</code> URLs all forbidden in §2.3, §3.1</td></tr><tr><td>External resource fetch</td><td><code>img</code>/<code>iframe</code>/<code>link</code>/<code>@import</code> forbidden; <code>href</code> constrained to <code>#frag</code> or <code>btp://</code> only</td></tr><tr><td>CSS-based exfiltration</td><td><code>style</code> attribute and <code>&lt;style&gt;</code> element forbidden</td></tr><tr><td>Form submission</td><td>Every form element forbidden in §2.3</td></tr><tr><td>Custom-element attack</td><td><code>-</code> in element names rejected in §2.3</td></tr><tr><td>Mixed-case bypass</td><td>Element/attr names lowercased before allowlist check (§5.2)</td></tr><tr><td>Entity confusion</td><td>Named entities restricted to 5 known-safe; numeric entities resolved through §4.1 filter</td></tr><tr><td>DOM-clobbering via <code>id</code></td><td><code>id</code> restricted to ASCII <code>^[A-Za-z][A-Za-z0-9_-]{0,63}$</code></td></tr><tr><td>ARIA-injection</td><td>All <code>aria-<em></code> and <code>data-</em></code> attributes forbidden</td></tr><tr><td>Non-canonical encoding</td><td>§5 canonical normalization makes block digest unforgeable</td></tr></tbody></table>
+<h2>8. Versioning</h2>
+<p>Future revisions of this profile increment the version number and are referenced by the <code>policy</code> byte in the manifest's <code>BlockHeader</code> for <code>TextHtmlSandboxed</code>. The current value is <code>1</code>. A document MUST set <code>policy = 1</code>; a renderer encountering a higher policy value SHOULD refuse to render unless it understands the newer profile.</p>
+<p>— <code>spec-2026-05-13-html-profile-v1</code></p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

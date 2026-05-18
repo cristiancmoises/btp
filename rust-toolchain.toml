@@ -1,0 +1,6 @@
+# Pinned to the channel CI uses. Bump alongside MSRV in
+# workspace.package.rust-version (currently 1.85).
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

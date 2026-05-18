@@ -1,0 +1,73 @@
+{
+  "$schema": "https://schema.tauri.app/config/1",
+  "build": {
+    "beforeDevCommand": "",
+    "beforeBuildCommand": "",
+    "devPath": "../ui",
+    "distDir": "../ui",
+    "withGlobalTauri": true
+  },
+  "package": {
+    "productName": "BTPView",
+    "version": "0.1.0"
+  },
+  "tauri": {
+    "allowlist": {
+      "all": false,
+      "shell": {
+        "all": false,
+        "open": "^https?://"
+      }
+    },
+    "bundle": {
+      "active": true,
+      "category": "Network",
+      "copyright": "2026 Cristian Cezar Moisés. AGPL-3.0-or-later.",
+      "deb": {
+        "depends": []
+      },
+      "externalBin": [],
+      "icon": [
+        "icons/32x32.png",
+        "icons/128x128.png",
+        "icons/128x128@2x.png",
+        "icons/icon.icns",
+        "icons/icon.ico"
+      ],
+      "identifier": "co.securityops.btpview",
+      "longDescription": "BTPView is a graphical client for the Berkeley Transport Protocol. It fetches signed .btp documents over post-quantum encrypted channels (ML-KEM-1024 + ChaCha20-Poly1305), verifies their ML-DSA-87 signatures before rendering, and displays the result in a native webview. No JavaScript runs from BTP origins; no remote resources are fetched; no cookies are stored.",
+      "macOS": {
+        "entitlements": null,
+        "exceptionDomain": "",
+        "frameworks": [],
+        "providerShortName": null,
+        "signingIdentity": null
+      },
+      "resources": [],
+      "shortDescription": "Post-quantum web browser for .btp documents",
+      "targets": "all",
+      "windows": {
+        "certificateThumbprint": null,
+        "digestAlgorithm": "sha256",
+        "timestampUrl": ""
+      }
+    },
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    },
+    "updater": {
+      "active": false
+    },
+    "windows": [
+      {
+        "fullscreen": false,
+        "height": 800,
+        "resizable": true,
+        "title": "BTPView — In Code We Trust",
+        "width": 1100,
+        "minWidth": 480,
+        "minHeight": 480
+      }
+    ]
+  }
+}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New World! — the first post-quantum web origin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+    --code-bg:#11161c; --hl:#ffcc66;
+  }
+  html { background:var(--bg); color:var(--fg);
+         font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+         line-height:1.55; font-size:15px; }
+  body { max-width: 760px; margin: 3rem auto; padding: 0 1.25rem; }
+  h1 { color: var(--accent); font-weight:700; margin-bottom:0.25rem; letter-spacing:-0.01em; font-size:2.25rem;}
+  .tag { color: var(--dim); font-size:0.9rem; margin-bottom:2rem; }
+  h2 { color: var(--hl); margin-top: 2.5rem; font-size:1.15rem; }
+  p { margin: 0.7rem 0; }
+  a { color: var(--accent); }
+  a:hover { color: var(--hl); }
+  code { background: var(--code-bg); padding: 0.1rem 0.4rem; border-radius:3px;
+         color: var(--hl); font-size:0.92em; }
+  pre { background: var(--code-bg); padding: 1rem; border-radius:5px;
+        overflow-x:auto; border-left: 3px solid var(--accent);
+        font-size:0.88rem; line-height:1.5; }
+  .crypto { font-size:0.85rem; color:var(--dim); border-top:1px solid var(--dim);
+            padding-top:1rem; margin-top:3rem; }
+  .crypto strong { color:var(--fg); }
+  .fpr { font-family:ui-monospace; word-break:break-all; color:var(--accent); }
+  ul { padding-left:1.25rem; }
+  li { margin: 0.3rem 0; }
+  footer { margin-top:3rem; color:var(--dim); font-size:0.85rem; }
+</style>
+</head>
+<body>
+
+<h1>New World!</h1>
+<div class="tag">The first website on the post-quantum web.</div>
+
+<p>You are reading this over HTTPS. The same content is also served — without TLS, without HTTP, without certificate authorities — over <strong>BTP</strong>, the Berkeley Transport Protocol.</p>
+
+<p>Both renderings are signed with the same ML-DSA-87 keypair. Both reference the same content-addressed BLAKE3-256 digest. Only one of them depends on a public CA infrastructure to tell you whether to trust it.</p>
+
+<h2>Fetch it</h2>
+
+<pre>$ btpctl fetch btp://newworld.btp/
+status:  Ok
+type:    application/btp
+digest:  2faeccba654266c0e1a98cb2a8c1f664c0dc663befbe21f82c68c290ce9bdca6
+bytes:   13931
+
+$ btpview --trust bundle.json btp://newworld.btp/
+trust: ✓ author 0f01cf065c... anchored
+New World!  · sig: ✓
+[document content...]
+</pre>
+
+<h2>Why a new protocol</h2>
+
+<p>HTTPS is thirty years of accreted compromises. TLS 1.3 is good classical cryptography, and PQ-TLS is being retrofitted, but the rest of the stack — cookies, headers, JavaScript-served crypto, CT bolted on after the fact, cross-origin coalescing — was never designed for the threat model we live in now.</p>
+
+<p>BTP starts over:</p>
+
+<ul>
+  <li><strong>Post-quantum by construction.</strong> ML-DSA-87 + ML-KEM-1024. No classical fallback.</li>
+  <li><strong>No cookies. No User-Agent. No Referer.</strong> Privacy is a property of the protocol, not a setting.</li>
+  <li><strong>Content-addressed.</strong> Every response body is identified by its BLAKE3-256 digest.</li>
+  <li><strong>Capability-based authorization.</strong> Macaroon-style. No bearer tokens. No sessions.</li>
+  <li><strong>Mandatory key transparency.</strong> Every origin's signing key appears in a public Merkle log, cosigned by independent witnesses, before a client trusts it.</li>
+</ul>
+
+<h2>What's here now</h2>
+
+<ul>
+  <li>A complete reference implementation: <strong>~8,000 lines of Rust, 114 tests, 0 <code>unsafe</code></strong>.</li>
+  <li>A formal security &amp; privacy audit. <strong>0 unmitigated findings.</strong></li>
+  <li>A full Docker Compose setup that brings up an operator + 3 witnesses + an origin server in one command.</li>
+  <li>End-to-end <code>btpctl trust submit-origin</code> → witness cosign → <code>fetch-anchor</code> → render flow.</li>
+  <li>Reference daemons: <code>btpd</code>, <code>btp-log-operator</code>, <code>btp-witness</code>, plus <code>btpctl</code> and <code>btpview</code>.</li>
+</ul>
+
+<h2>Run it yourself</h2>
+
+<pre>$ git clone https://git.securityops.co/cristiancmoises/btp
+$ cd btp
+$ docker compose up
+# in another shell:
+$ btpctl trust submit-origin \
+    --operator http://localhost:8443 \
+    --origin   yourname.btp \
+    --key      key.json
+$ btpctl trust fetch-anchor \
+    --operator http://localhost:8443 \
+    --witness  http://localhost:9443 \
+    --witness  http://localhost:9444 \
+    --witness  http://localhost:9445 \
+    --threshold 2 \
+    --origin   yourname.btp \
+    --out      bundle.json
+</pre>
+
+<h2>Read the specs</h2>
+
+<ul>
+  <li><a href="SPEC.html"><code>SPEC.md</code></a> — normative protocol</li>
+  <li><a href="SPEC-WITNESS-BOOTSTRAP.html"><code>SPEC-WITNESS-BOOTSTRAP.md</code></a> — trust-root distribution</li>
+  <li><a href="SPEC-OPERATOR-WITNESS-API.html"><code>SPEC-OPERATOR-WITNESS-API.md</code></a> — operator + witness HTTP wire format</li>
+  <li><a href="BTP-AUDIT.html"><code>BTP-AUDIT.md</code></a> — formal security &amp; privacy audit</li>
+  <li><a href="RELEASE-NOTES-v0.1.html"><code>RELEASE-NOTES-v0.1.md</code></a> — what shipped in v0.1</li>
+</ul>
+
+<div class="crypto">
+<p><strong>This origin's signing identity</strong></p>
+<p>ML-DSA-87 public key fingerprint:<br>
+<span class="fpr">0f01cf065c943c0e9cb3ee40d1e7cfce22fc46944efcebd17a98ba9176e65500</span></p>
+<p>Document content digest (BLAKE3-256):<br>
+<span class="fpr">2faeccba654266c0e1a98cb2a8c1f664c0dc663befbe21f82c68c290ce9bdca6</span></p>
+</div>
+
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>— Cristian Cezar Moisés · <code>btp://newworld.btp/</code> · <a href="https://btp.securityops.co/">btp.securityops.co</a></p>
+  <p>AGPL-3.0-or-later. Source: <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a></p>
+</footer>
+
+</body>
+</html>

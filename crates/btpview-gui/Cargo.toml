@@ -1,0 +1,53 @@
+[package]
+name = "btpview-gui"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "BTP graphical client — desktop browser for .btp documents."
+repository = "https://git.securityops.co/cristiancmoises/btp"
+
+# ─────────────────────────────────────────────────────────────────────
+# The GUI is a Tauri app. Tauri's frontend is HTML/CSS/JS served from
+# `ui/`; the backend is this Rust crate, which embeds the `btp` crate
+# (fetch + verify + canonicalize) and exposes a tiny command surface
+# to the frontend.
+#
+# We deliberately do NOT pull in any framework on the frontend side.
+# This mirrors the project ethos and keeps the bundle small.
+# ─────────────────────────────────────────────────────────────────────
+
+[build-dependencies]
+tauri-build = { version = "1.5", features = [] }
+
+[dependencies]
+# The motor — same crate the terminal renderer uses.
+btp = { path = "../btp" }
+
+# Tauri runtime. 1.x is stable; 2.x is the future but we pin to 1.x
+# until 2.x stabilizes its mobile story for the Fatia 3 path.
+tauri = { version = "1.5", features = ["shell-open"] }
+
+# JSON for the frontend bridge.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Image decoding — supports PNG, JPEG, WebP. AVIF needs an extra
+# feature flag; we'll add it when the bundle size is measured.
+image = { version = "0.24", default-features = false, features = ["png", "jpeg", "webp"] }
+
+# Base64 — used to inline image bytes into the rendered HTML via
+# data: URLs. Avoids exposing a localhost file server.
+base64 = "0.21"
+
+# URL parsing — Tauri already pulls this in transitively, we depend
+# on it directly for clarity.
+url = "2"
+
+# For the encrypted history store (Fatia 1.1 — optional, lazy-loaded).
+sha2 = "0.10"
+
+[features]
+default = ["custom-protocol"]
+# Custom URI scheme registration (btp://). Required for production
+# builds; optional in dev so the dev server can serve the frontend.
+custom-protocol = ["tauri/custom-protocol"]

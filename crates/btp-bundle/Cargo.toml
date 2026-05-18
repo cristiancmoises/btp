@@ -1,0 +1,34 @@
+[package]
+name = "btp-bundle"
+description = "btp-bundle — fetches operator + witness data and assembles an OriginAnchor for the BTP trust policy."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+btp = { path = "../btp" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex.workspace = true
+thiserror.workspace = true
+ciborium.workspace = true
+
+# Async HTTP client. Pinned via workspace.
+reqwest = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+
+[dev-dependencies]
+# Tiny in-process HTTP server for tests.
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "net", "io-util", "sync"] }
+# Integration test that drives spawned operator + witness daemons.
+reqwest = { workspace = true }
+# Adversarial stub operator for equivocation-detection test.
+axum = { workspace = true }
+hex.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

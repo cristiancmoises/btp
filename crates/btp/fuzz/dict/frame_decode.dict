@@ -1,0 +1,58 @@
+# Fuzz dictionary for frame_decode target.
+# CBOR token bytes that should appear in well-formed BTP frames.
+# libFuzzer concatenates these into trial inputs more aggressively
+# than random byte mutation alone.
+
+# Frame type tags (1-byte prefixes that select the variant)
+"\x01"  # Request
+"\x02"  # Response
+"\x03"  # Ping
+"\x04"  # Close
+"\x05"  # Capability
+
+# CBOR major-type indicators
+"\x80"  # array (0 elements)
+"\x82"  # array (2 elements)
+"\x83"  # array (3 elements)
+"\xa0"  # map (0 entries)
+"\xa1"  # map (1 entry)
+"\xa2"  # map (2 entries)
+"\x40"  # bytestring (0 bytes)
+"\x60"  # text (0 chars)
+"\xf6"  # null
+"\xf7"  # undefined
+"\xf4"  # false
+"\xf5"  # true
+
+# Method enum values
+"Get"
+"Put"
+"Delete"
+"Submit"
+
+# Status code 1-byte field names commonly seen
+"status"
+"code"
+"path"
+"capability"
+"if_none_match"
+"body"
+"content_type"
+
+# Path patterns that have triggered bugs in HTTP servers historically
+"/"
+"/index.btp"
+"/../../etc/passwd"
+"%2e%2e/"
+"\x00"
+"//"
+
+# Common BTP MIME-like type strings
+"application/btp"
+"text/plain"
+"text/markdown"
+
+# Size markers
+"\x00\x00\x00\x00"
+"\xff\xff\xff\xff"
+"\x10\x00\x00\x00"

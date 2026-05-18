@@ -1,0 +1,33 @@
+# SecurityOps — vulnerability disclosure metadata
+# Conforms to RFC 9116 (security.txt).
+#
+# Deploy this file at:
+#   https://securityops.co/.well-known/security.txt
+#
+# Deploy the OpenPGP public key at:
+#   https://securityops.co/.well-known/security.asc
+#
+# Both files MUST be served over HTTPS with a valid certificate.
+
+Contact: mailto:sac@securityops.co
+Encryption: https://securityops.co/.well-known/security.asc
+Preferred-Languages: en, pt-BR, es
+Canonical: https://securityops.co/.well-known/security.txt
+Policy: https://btp.securityops.co/docs/SECURITY.html
+Expires: 2027-05-14T23:18:01.000Z
+
+# About this site
+# ---------------
+# SecurityOps is the umbrella organisation for the Berkeley Transport
+# Protocol (BTP) project and related security tooling. Reports about
+# BTP, its reference implementation, the project website, the doc
+# site, and related infrastructure should go to the address above.
+#
+# For non-BTP projects under the SecurityOps umbrella (the privacy
+# metasearch engine, Zupt compression toolkit, ObliterateX, Evelin
+# transport, etc.) the same contact applies; please prefix the
+# subject line with the project name to help routing.
+#
+# Maintainer: Cristian Cezar Moisés
+# Project page: https://btp.securityops.co
+# Repository:   https://git.securityops.co/cristiancmoises/btp

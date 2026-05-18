@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP Threat Model — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html" class="current">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP Threat Model</h1>
+<p><strong>Status:</strong> Companion to <code>SPEC.md</code> and <code>BTP-AUDIT-PER-SPRINT.md</code>. <strong>Audience:</strong> auditors, integrators, and anyone deploying BTP in production. <strong>Last revised:</strong> end of Sprint 74.</p>
+<p>This document states what BTP v0.1 defends against, what it does <em>not</em> defend against, and the assumptions every defense rests on. Every assumption listed here is one an attacker can attack — knowing which assumption is broken is the first step in any compromise investigation.</p>
+<p>The structure follows the standard STRIDE shape (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege), but the substance is BTP-specific: the adversary is more powerful than the typical web threat model because BTP is designed for a future where TLS-style PKIs are either compromised, coerced, or unavailable.</p>
+<hr>
+<h2>1. Adversary model</h2>
+<h3>1.1 What the adversary can do</h3>
+<p>A BTP-grade adversary is assumed capable of:</p>
+<ol><li><strong>Full passive network observation.</strong> Every packet on every link</li></ol>
+<p>   is visible.</p>
+<ol><li><strong>Full active network manipulation.</strong> The adversary can drop,</li></ol>
+<p>   replay, reorder, and inject packets. This includes DNS    responses, HTTPS responses (for transcript publication),    operator HTTP API responses, and witness HTTP API responses.</p>
+<ol><li><strong>Compromise of any single witness.</strong> The adversary can fully</li></ol>
+<p>   control the signing key and behavior of any one (or more, see    §3.2) witnesses in the federation.</p>
+<ol><li><strong>Compromise of any single transparency-log operator.</strong> Same</li></ol>
+<p>   as above for any one (or more, see §3.4) log operators.</p>
+<ol><li><strong>Compromise of any single CA in any existing PKI.</strong> BTP must</li></ol>
+<p>   not depend on any CA, including a hypothetical "BTP CA".</p>
+<ol><li><strong>Quantum computational resources.</strong> Sufficient to break</li></ol>
+<p>   factoring, discrete log (including over elliptic curves), and    anything else covered by Shor's algorithm. Symmetric primitives    and lattice-based primitives are assumed to remain hard.</p>
+<ol><li><strong>Coercion of physical parties.</strong> Subpoenas, NSLs, and</li></ol>
+<p>   equivalent compulsion processes in any single jurisdiction.</p>
+<h3>1.2 What the adversary cannot do</h3>
+<p>A BTP-grade adversary is assumed incapable of:</p>
+<ol><li><strong>Breaking ML-KEM-1024 (NIST FIPS 203).</strong> If this is broken,</li></ol>
+<p>   BTP's confidentiality property is gone. v0.1 does not implement    hybrid encryption with a classical KEM as a hedge; see §6.3.</p>
+<ol><li><strong>Breaking ML-DSA-87 (NIST FIPS 204).</strong> If this is broken,</li></ol>
+<p>   BTP's signature property is gone.</p>
+<ol><li><strong>Breaking BLAKE3.</strong> Specifically: finding collisions, or</li></ol>
+<p>   finding preimages for 32-byte outputs, in less than ~2^128    work. If broken, the entire transparency log structure collapses.</p>
+<ol><li><strong>Breaking ChaCha20-Poly1305.</strong> Specifically: distinguishing</li></ol>
+<p>   ciphertext from random, or forging a MAC, in less than ~2^128    work for confidentiality or ~2^64 work for integrity.</p>
+<ol><li>**Simultaneous compromise of &gt;1/3 of super-witnesses across</li></ol>
+<p>   &gt;1 jurisdiction.** This is the central trust assumption (§3.2).    Federations sized below this threshold are explicitly out of    scope for v0.1.</p>
+<ol><li><strong>Compromising the user's local device.</strong> Endpoint security is</li></ol>
+<p>   out of scope; BTP defends data in transit and at the trust-anchor    layer, not at rest on the user's machine.</p>
+<h3>1.3 What the adversary may do, but BTP does not detect</h3>
+<p>A BTP-grade adversary may also:</p>
+<ol><li>**Run a side-channel attack against a witness or operator</li></ol>
+<p>   process.** BTP makes no constant-time guarantee about its    network-facing daemons beyond what <code>subtle::ConstantTimeEq</code>    provides for capability-MAC comparison. Cache-timing,    power-analysis, and acoustic side channels are out of scope.</p>
+<ol><li><strong>Mount a traffic-analysis attack.</strong> Connection patterns, byte</li></ol>
+<p>   counts, and timing are observable. BTP does not pad traffic or    delay frames; it is not Tor.</p>
+<ol><li><strong>Selectively delay individual packets.</strong> As long as the</li></ol>
+<p>   adversary stays within the keepalive interval, no anomaly is    detected.</p>
+<p>If an integrator's threat model includes these, they need a layer above BTP (Tor, padding, mixnet) to handle them.</p>
+<hr>
+<h2>2. Threat surfaces and their defenses</h2>
+<p>Each subsection describes a threat, the defense BTP provides, and the assumption the defense rests on. <strong>The assumption is the attack surface.</strong></p>
+<h3>2.1 Server impersonation</h3>
+<p><strong>Threat.</strong> An attacker controls the network path between the user and the intended origin, and tries to convince the user's BTP client that the attacker is the origin.</p>
+<p><strong>Defense.</strong> The origin's ML-DSA-87 public key is committed in a transparency log entry signed by the operator and cosigned by witnesses. The client refuses to connect to any origin whose current public key does not match a verified log entry with a valid witness cosignature chain back to the embedded CWM trust root.</p>
+<p><strong>Assumption.</strong> The CWM embedded in the client binary at build time truthfully names the witnesses the user trusts. This is the bottom turtle. A maintainer who ships a CWM containing attacker-controlled witnesses can impersonate any origin to that build's users.</p>
+<p><strong>Mitigation of the assumption.</strong> Reproducible builds (Sprint 48 + B.2 of <code>RELEASE-CHECKLIST.md</code>) make it possible for any party to verify that a shipped binary contains the CWM the source claims. Diverse independent verifiers raise the cost of a tampered binary to "all verifiers compromised simultaneously".</p>
+<h3>2.2 Transcript tampering (passive observer)</h3>
+<p><strong>Threat.</strong> An attacker reads the user-to-origin transcript and recovers the cleartext.</p>
+<p><strong>Defense.</strong> ML-KEM-1024 wraps a session key; ChaCha20-Poly1305 encrypts every frame on the channel with a counter-based nonce that includes a direction byte (Sprint 21 / MEDIUM-2 closure). The origin name is bound into the KEM transcript (Sprint 21 / MEDIUM-3 closure) so a transcript from one origin cannot be replayed against another.</p>
+<p><strong>Assumption.</strong> ML-KEM-1024 and ChaCha20-Poly1305 remain hard under the adversary's quantum capability.</p>
+<p><strong>Mitigation of the assumption.</strong> Algorithm agility is in the protocol: the <code>Suite</code> byte (0x01 for ML-DSA-87, 0xFE for Ed25519, others reserved) lets v0.2 introduce a hybrid suite without breaking the wire format. The v0.1 line does not implement hybrid encryption (§6.3).</p>
+<h3>2.3 Transcript tampering (active man-in-the-middle)</h3>
+<p><strong>Threat.</strong> An attacker rewrites bytes in flight.</p>
+<p><strong>Defense.</strong> Same as §2.2 — every frame is AEAD-protected. A modified ciphertext fails the Poly1305 tag check; the client tears down the connection. Replay across directions is prevented by the direction byte in the nonce.</p>
+<p><strong>Assumption.</strong> The MAC forgery probability of ChaCha20-Poly1305 is ~2^-64 per attempt. After 2^32 attempts the probability approaches 1; in practice each connection is short and a forgery attempt requires re-keying.</p>
+<h3>2.4 Equivocation by a transparency-log operator</h3>
+<p><strong>Threat.</strong> A compromised log operator serves two different STHs (Signed Tree Heads) for the same tree size to different clients — one with the legitimate origin's public key, one with the attacker's substitute.</p>
+<p><strong>Defense.</strong> Every STH is fetched by witnesses, which cosign it. A client requires N (per CWM) cosignatures from distinct witnesses for any STH it trusts. If the operator equivocates, witnesses see two STHs with the same tree size but different root hashes; the witness that signed the second one flips into "misbehaving operator" mode and refuses to cosign further.</p>
+<p><strong>Assumption.</strong> At least N witnesses are honest. At least one of them sees both STHs (i.e., the attacker cannot perfectly partition the witness network). In practice the assumption holds because witnesses are operationally independent (different hosting, admins, jurisdictions).</p>
+<p><strong>Closes since Sprint 53:</strong> witness now fails closed when <code>/v1/log/consistency</code> is unreachable rather than silently skipping the consistency check. This was INFO-5.</p>
+<p><strong>Mitigation of the assumption.</strong> Witness persistence (Sprint 51 + HMAC-protected state, Sprint 54): a witness restart cannot wipe its cosignature history, so equivocation against pre-restart STHs is still detected. Operator persistence (Sprint 49 + journal-first ordering, Sprint 50): an operator restart cannot lose log entries.</p>
+<h3>2.5 Compromised witness producing forged cosignatures</h3>
+<p><strong>Threat.</strong> An attacker compromises a witness's signing key and produces cosignatures the witness never actually issued.</p>
+<p><strong>Defense.</strong> The CWM trust root requires a quorum of cosignatures (typically T_super &gt;= ceil(N_super * 2/3)). A single compromised witness cannot meet the quorum alone.</p>
+<p><strong>Assumption.</strong> No more than (N_super - T_super) super-witnesses are compromised simultaneously. With T_super = ceil(2N/3), an attacker must compromise more than 1/3 of the super-witness set.</p>
+<p><strong>Closes since Sprint 57:</strong> the 2/3 threshold is hard-enforced in the CWM validator (<code>(2*N+2)/3</code>). This was INFO-2.</p>
+<p><strong>Limit.</strong> If 1/3+ of super-witnesses across multiple jurisdictions are simultaneously compromised, BTP's trust model fails. This is not a gap in BTP per se — it's the security/availability trade-off of any Byzantine fault tolerant system.</p>
+<h3>2.6 Compromised CWM-shipping party</h3>
+<p><strong>Threat.</strong> The maintainer who ships the binary substitutes attacker-controlled witnesses into the CWM.</p>
+<p><strong>Defense.</strong> <strong>None at the protocol level.</strong> This is the bottom turtle.</p>
+<p><strong>Mitigation.</strong> Defense in depth via independent verification:</p>
+<ul><li>Reproducible builds (Sprint 48)</li><li>Diverse rebuilds by independent parties (<code>RELEASE-CHECKLIST.md</code></li></ul>
+<p>  B.2)</p>
+<ul><li>Source-code transparency (AGPL-3.0-or-later) so anyone can read</li></ul>
+<p>  the CWM from a built binary and check it against the source</p>
+<ul><li>Public CWM publication: the maintainer commits to publishing the</li></ul>
+<p>  CWM at a well-known URL before each release, so users can   cross-check <code>nm $(which btpd) | grep EMBEDDED_CWM_BYTES</code>   against the published value</p>
+<h3>2.7 Capability forgery</h3>
+<p><strong>Threat.</strong> A user receives an attenuated capability and tries to extend it back to a stronger one, or create a brand-new capability that verifies.</p>
+<p><strong>Defense.</strong> Macaroon-style HMAC chain: each caveat extends the chain via <code>tag = MAC(prev_tag, canonical-cbor(caveat))</code>. Without the root key (held only by the issuing origin), an attacker can attenuate (extend the chain) but cannot drop caveats or alter existing ones.</p>
+<p><strong>Assumption.</strong> BLAKE3 keyed-hash is a secure MAC. The root key is secret to the origin. The CBOR encoding of caveats is canonical.</p>
+<p><strong>Closes since Sprint 62:</strong> the CBOR encoding goes through a single chokepoint (<code>canonical_caveat_bytes</code>) with a documented contract, preventing future Caveat variants from introducing non-canonical encodings that would let an attacker craft two different caveat sequences with the same MAC. This was LOW-4.</p>
+<p><strong>Constant-time MAC compare:</strong> <code>subtle::ConstantTimeEq</code> since Sprint Audit-1 (MEDIUM-1 closure).</p>
+<h3>2.8 Sandboxed HTML escape</h3>
+<p><strong>Threat.</strong> A document author embeds HTML in a TextHtmlSandboxed block intending to (a) execute JavaScript in the renderer, (b) exfiltrate data via image/link loads, (c) phish via spoofed UI chrome, or (d) crash the renderer.</p>
+<p><strong>Defense.</strong> SPEC-HTML-PROFILE v1 enforces a closed allowlist of 43 elements and a per-element attribute matrix. No <code>&lt;script&gt;</code>, no <code>&lt;style&gt;</code>, no <code>&lt;img&gt;</code>, no <code>&lt;iframe&gt;</code>, no <code>&lt;form&gt;</code>, no inline CSS, no <code>javascript:</code> URLs, no <code>data:</code> URLs, no remote loads of any kind. Profile-conforming HTML cannot reach the network. Renderer content is visually distinguished from document content.</p>
+<p><strong>Assumption.</strong> The validator (<code>btp::html_sandbox::validate_v1</code>) correctly enforces the profile. Renderer-side enforcement (Sprint 66) re-validates incoming documents so a tampered document cannot bypass producer-side validation.</p>
+<p><strong>Adversarial test coverage:</strong> Sprint 70 added 15 tests covering case-variant attacks (<code>&lt;SCRIPT&gt;</code>, <code>JavaScript:</code>), whitespace-padded URLs (<code> javascript:</code>), namespaced attributes (<code>xlink:href</code>, <code>xmlns</code>), and deep-nesting / oversize-content limits.</p>
+<p><strong>Limit.</strong> Profile v1 forbids tables. If an attacker can convince a renderer to ship v2 prematurely, they get tables — which open a small layout-side-channel surface (cells of attacker-chosen width can leak information via observable layout). v2 is post-v0.1.</p>
+<h3>2.9 Frame deserialization confusion</h3>
+<p><strong>Threat.</strong> An attacker sends a malformed frame whose declared length is larger than its actual content, hoping to overread into adjacent memory or cause a length-confusion attack downstream.</p>
+<p><strong>Defense.</strong> Every frame decode does explicit length validation before any slice access. <code>usize::try_from(declared_length)</code> is used instead of <code>as usize</code> to defend 32-bit targets (Sprint 71 / MEDIUM-8 closure). <code>checked_add</code> prevents header+length overflow.</p>
+<p><strong>Regression coverage:</strong> Sprint 72 added a test that hand-builds a frame declaring <code>varint(u64::MAX)</code> and asserts decode returns Err rather than panicking.</p>
+<p><strong>Limit.</strong> ciborium itself is the CBOR parser. BTP trusts ciborium's bounds-checking. Pinned at a specific version (<code>=X.Y.Z</code> workspace deps); a future ciborium vulnerability would warrant a coordinated update.</p>
+<h3>2.10 Merkle proof manipulation</h3>
+<p><strong>Threat.</strong> A log operator constructs an inclusion or consistency proof that verifies against the published STH but does not actually correspond to the claimed leaf.</p>
+<p><strong>Defense.</strong> RFC 6962-style domain-separated leaf hashing (<code>0x00</code> prefix) and inner hashing (<code>0x01</code> prefix) prevent second-preimage attacks across layers. Proof verification reconstructs the root hash from the leaf and audit path; any deviation produces a different root.</p>
+<p><strong>Assumption.</strong> BLAKE3 second-preimage resistance.</p>
+<p><strong>32-bit defense:</strong> Sprint 71 hardened <code>Log::prove_inclusion(m)</code> and <code>prove_consistency(m)</code> against <code>m as usize</code> truncation; the bug would have let an attacker request a proof for a small leaf index and have the daemon compute the proof against a different, smaller index on 32-bit targets.</p>
+<h3>2.11 Rate-limit evasion</h3>
+<p><strong>Threat.</strong> An attacker mounts a connection-rate attack from a range of IPs they control, hoping to exhaust the operator or witness daemon.</p>
+<p><strong>Defense.</strong> Per-IP token bucket in <code>btpd::ratelimit</code>. IPv4 keyed per /32; IPv6 keyed per /64 (Sprint 58 / INFO-3 closure) so an attacker controlling a single /64 allocation cannot cycle through 2^64 source addresses to evade the limit.</p>
+<p><strong>Assumption.</strong> The attacker does not control a contiguous IPv6 block larger than /64. (This is generally true; ISPs allocate /48 to /56 to customers, then /64 per home network. An attacker with a /56 has 256 buckets to work with, not 2^64.)</p>
+<p><strong>Info-leak fix:</strong> Sprint 60 (INFO-6 closure) gates the "buckets-tracked" diagnostic behind <code>--rl-verbose</code> so the daemon's stderr does not leak the count of distinct sources to anyone reading the log.</p>
+<h3>2.12 URL parsing attacks</h3>
+<p><strong>Threat.</strong> An attacker provides a <code>btp://</code> URL designed to confuse the parser into one of: header injection (via CR/LF), path traversal (via <code>..</code>), port confusion (port 0 or &gt;65535), or IPv6-ambiguity.</p>
+<p><strong>Defense.</strong> Strict total <code>btp::url::parse</code> (Sprint 47). 25 property tests cover the documented rejection cases. The parser rejects: uppercase scheme variants, userinfo, fragments, query strings, missing/invalid ports, path traversal, ASCII control chars, non-ASCII bytes, hosts &gt;253 bytes, unbracketed/unterminated IPv6, IPv6 without explicit port.</p>
+<p><strong>Sandboxed HTML defense in depth:</strong> <code>href</code> validation in <code>html_sandbox</code> (Sprint 64) restricts schemes to <code>btp://</code> or <code>#fragment</code> only; rejects <code>javascript:</code>, <code>http:</code>, <code>data:</code>, all case variants.</p>
+<hr>
+<h2>3. The trust hierarchy</h2>
+<p>Every BTP defense ultimately reduces to one of these trust roots. Compromising the root invalidates every defense above it.</p>
+<h3>3.1 Embedded CWM (the strongest root)</h3>
+<p>The CWM is the named set of trusted witnesses. It is embedded into the client binary at build time and cannot be changed without rebuilding. Trusting BTP means trusting:</p>
+<ol><li>The maintainer who builds the binary you run, OR</li><li>Your own reproducible-build verification of the source they</li></ol>
+<p>   claim to have built from</p>
+<p>This is identical to trusting any rooted system (apt key, distro signing key, browser's CA store) — but with the explicit goal of making the trust root small enough that an independent verifier can read all of it.</p>
+<h3>3.2 Super-witness quorum</h3>
+<p>Inside the CWM, super-witnesses have the authority to mint WMUR (Witness Manifest Update Record) updates that replace the CWM itself. The threshold T_super &gt;= ceil(N_super * 2/3) means an attacker must compromise &gt; 1/3 of super-witnesses simultaneously.</p>
+<p>The 2/3 ratio is the BFT minimum: any lower and a minority partition could falsely claim authority.</p>
+<h3>3.3 Origin signing key</h3>
+<p>The origin's ML-DSA-87 key signs every served document and every session-establishment transcript. Compromise of an origin's signing key compromises that origin's content but no others — isolation by design.</p>
+<p><strong>Key rotation:</strong> the protocol supports it via a new log entry with the new public key, but v0.1 does not script the rotation procedure. Manual rotation works today; automated rotation is post-v0.1.</p>
+<h3>3.4 Log operator signing key</h3>
+<p>The operator signs every STH. Compromise of an operator key lets the attacker mint arbitrary STHs — but those STHs need witness cosignatures to be trusted, so a key compromise alone is not sufficient. The attacker also needs to compromise the witness threshold.</p>
+<hr>
+<h2>4. Out-of-scope explicitly</h2>
+<p>BTP v0.1 does <strong>not</strong> provide:</p>
+<ol><li><strong>Anonymity.</strong> The user's IP address is visible to every hop.</li></ol>
+<p>   BTP must be tunneled through Tor / I2P / similar for anonymity.</p>
+<ol><li><strong>Traffic analysis resistance.</strong> Connection sizes, durations,</li></ol>
+<p>   and timing patterns are observable. No padding, no mixing, no    chaff frames.</p>
+<ol><li><strong>Forward secrecy after long key compromise.</strong> Each session</li></ol>
+<p>   has its own KEM-derived key, so a transcript captured today    cannot be decrypted by compromising the long-term key    tomorrow. But: an attacker who logs every transcript and then    compromises ML-KEM-1024 itself can decrypt them all    retroactively. Forward secrecy is per-session, not against    primitive-level cryptanalytic advances.</p>
+<ol><li><strong>Endpoint security.</strong> Malware on the user's device, a</li></ol>
+<p>   compromised CPU microcode, or a kernel-level attacker reading    process memory all bypass BTP entirely.</p>
+<ol><li><strong>Availability under DDoS beyond per-/64 rate limiting.</strong></li></ol>
+<p>   Volumetric attacks at the network layer are out of scope; BTP    assumes upstream infrastructure (anycast, scrubbers) handles    them.</p>
+<ol><li>**Resistance to legal compulsion across multiple jurisdictions</li></ol>
+<p>   simultaneously.** Federation across 3+ jurisdictions raises    the cost but does not eliminate it. A coordinated subpoena    campaign targeting 1/3+ of super-witnesses across all    federation jurisdictions breaks the trust model.</p>
+<ol><li><strong>Cryptographic agility for primitives BTP currently uses.</strong></li></ol>
+<p>   The <code>Suite</code> byte allows new suites in v0.2+, but v0.1 itself    is locked to ML-KEM-1024 + ML-DSA-87 + ChaCha20-Poly1305 +    BLAKE3. If any one of those is broken before v0.2 ships,    v0.1 fails.</p>
+<hr>
+<h2>5. What an attacker should attack first</h2>
+<p>If you are an attacker reading this document to plan an attack on a BTP deployment, the following are the highest-yield targets, ordered by expected return on effort:</p>
+<ol><li><strong>The shipped binary.</strong> Compromise the maintainer's build</li></ol>
+<p>   environment and substitute a CWM. Defeats every defense in    one move. Counter: reproducible builds, diverse verification.</p>
+<ol><li><strong>One super-witness at a time, over time.</strong> Wait for federation</li></ol>
+<p>   members to make individual mistakes (key leaks, server    compromises). Once you have 1/3+ of super-witnesses, you can    mint WMUR updates and rotate the CWM at will. Counter: 2/3    threshold (Sprint 57), persistent witness state (Sprint 51),    independent jurisdictions.</p>
+<ol><li><strong>The user's device.</strong> Endpoint compromise bypasses BTP</li></ol>
+<p>   entirely. Counter: out of scope — handled by the user's OS    security posture.</p>
+<ol><li><strong>A primitive break.</strong> Cryptanalytic breakthrough on ML-KEM-1024</li></ol>
+<p>   or ML-DSA-87 retroactively breaks every captured transcript.    Counter: post-v0.1 hybrid suites, transcript-retention policies.</p>
+<hr>
+<h2>6. Known weaknesses (the LOW findings list, explained)</h2>
+<p>These are the 5 documented LOWs still open after Sprint 72. None are exploitable as currently deployed; all are documented design choices or external dependencies.</p>
+<h3>6.1 LOW-1: Ed25519 deployment policy</h3>
+<p><code>Suite::ClassicalEd25519</code> exists in the codebase for dev builds. Release builds compiled <code>--no-default-features</code> contain zero Ed25519 symbols (verified via <code>nm</code>). The shipped v0.1 binary will be the release build per <code>RELEASE-CHECKLIST.md</code> A.1.</p>
+<p><strong>Why it's open:</strong> the maintainer hasn't formally committed to the release-build policy in writing. The recommendation in the release checklist is "refuse Ed25519 in v0.1"; once that's documented in <code>RELEASE-NOTES-v0.1.md</code>, LOW-1 closes.</p>
+<h3>6.2 LOW-2: no reorder window in STH cosigning</h3>
+<p>Witnesses cosign STHs in the order they fetch them. If a witness fetches STH(n+1) before STH(n), it might cosign the later one first. This is not a security gap — the consistency-proof check (Sprint 53 closure of INFO-5) catches any actual inconsistency.</p>
+<p><strong>Why it's open:</strong> it's a documented operational quirk, not an exploit.</p>
+<h3>6.3 LOW-3: BLAKE3-keyed-hash is not a NIST KDF</h3>
+<p>Several BTP key derivations (witness state HMAC, capability MAC, transcript binding) use BLAKE3 keyed-hash with domain-tag prefixes rather than HKDF-SHA256 or a NIST-approved KDF.</p>
+<p><strong>Why it's open and why it's acceptable.</strong> BLAKE3 keyed-hash is not in the NIST-approved KDF list, but it is a secure PRF under the same assumptions as the rest of BLAKE3 (which we already trust for the entire Merkle tree). The domain-tag prefixes prevent cross-purpose collisions. A more conservative deployment that needs NIST-FIPS conformance can swap to HKDF-SHA256 in v0.2 via the suite-byte mechanism.</p>
+<h3>6.4 LOW-7: <code>prove_consistency(0)</code> corner case</h3>
+<p><code>Log::prove_consistency(0)</code> errors rather than returning an empty proof. This is intentional — a tree of size 0 has no entries — but the operator HTTP endpoint should ideally surface "tree empty" as a distinct status. v0.1 treats it as a generic 400.</p>
+<p><strong>Why it's open:</strong> UI polish, not security.</p>
+<h3>6.5 LOW-8: DNS RR type 65500</h3>
+<p>Currently using a private-use code point pending IANA assignment. Coexistence with other private-use protocols on the same code point is unlikely (private use is per-network) but not guaranteed.</p>
+<p><strong>Why it's open:</strong> waiting on IANA Expert Review. The submission is in <code>RELEASE-CHECKLIST.md</code> A.3.</p>
+<hr>
+<h2>7. How to report a finding</h2>
+<p>This is v0.1; the disclosure process is informal:</p>
+<ul><li>Open a private issue on the project repository at</li></ul>
+<p>  https://git.securityops.co/cristiancmoises/btp/issues with the <code>security</code>   label (visible only to maintainers)</p>
+<ul><li>Or email the maintainer (PGP key fingerprint in <code>SECURITY.md</code>)</li><li>Coordinated disclosure: 90 days from confirmed receipt to public</li></ul>
+<p>  disclosure, with a hotfix sprint cut against the most-recent   release tag</p>
+<p>The audit-doc cadence (one entry per sprint) means any reported finding will get a sprint number and a closure record.</p>
+<hr>
+<h2>8. Reading list for an auditor</h2>
+<p>If you are an external auditor evaluating BTP, read these documents in order:</p>
+<ol><li><strong>This file.</strong> Sets the threat model up front so the spec's</li></ol>
+<p>   defensive choices make sense.</p>
+<ol><li><strong><code>SPEC.md</code>.</strong> The wire format and protocol logic.</li><li><strong><code>SPEC-WITNESS-BOOTSTRAP.md</code>.</strong> The CWM / WMUR layer that</li></ol>
+<p>   makes everything else trustable.</p>
+<ol><li><strong><code>SPEC-OPERATOR-WITNESS-API.md</code>.</strong> The HTTP APIs that operators</li></ol>
+<p>   and witnesses expose.</p>
+<ol><li><strong><code>SPEC-HTML-PROFILE.md</code>.</strong> The renderer threat surface for</li></ol>
+<p>   sandboxed HTML.</p>
+<ol><li><strong><code>BTP-AUDIT-PER-SPRINT.md</code>.</strong> The per-sprint narrative — what</li></ol>
+<p>   was built, what was found, what was closed. Read this last    because the spec docs above are needed to understand the    findings.</p>
+<ol><li><strong><code>crates/btp/src/</code></strong> — the core library. Read in this order:</li></ol>
+<p>   <code>error.rs</code>, <code>crypto.rs</code>, <code>frame.rs</code>, <code>ktlog.rs</code>, <code>cwm.rs</code>,    <code>cap.rs</code>, <code>pqtransport.rs</code>, <code>dns.rs</code>, <code>url.rs</code>, <code>html_sandbox.rs</code>,    <code>demux.rs</code>, <code>keepalive.rs</code>, <code>doc.rs</code>.</p>
+<ol><li><strong>The test suite.</strong> <code>cargo test --workspace</code> runs 213 tests in</li></ol>
+<p>   18 groups, including 6 live-daemon integration tests that    exercise equivocation detection, forged inclusion proofs,    tampered persistent state, and renderer-side HTML profile    enforcement.</p>
+<p>Expect 40–80 hours for a competent auditor to develop independent confidence in the v0.1 implementation. Less than that means they've trusted the audit doc without verifying; more than that suggests they've found something worth a sprint.</p>
+<hr>
+<p><em>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later. In Code We Trust.</em></p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

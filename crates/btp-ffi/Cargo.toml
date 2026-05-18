@@ -1,0 +1,21 @@
+[package]
+name = "btp-ffi"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "C/JNI ABI for the BTP crate — used by mobile and other non-Rust hosts."
+
+[lib]
+# Produce a dynamic library (.so on Android) and a regular Rust rlib.
+# The cdylib output is what gets bundled into the APK.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+btp = { path = "../btp", default-features = false }
+# Only used for android logging support
+jni = { version = "0.21", default-features = false }
+# Wipe secret-key bytes after JNI marshalling (Session-E M-1).
+zeroize = { workspace = true }
+
+[features]
+default = []

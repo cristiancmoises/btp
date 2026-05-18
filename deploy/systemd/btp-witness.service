@@ -1,0 +1,52 @@
+[Unit]
+Description=BTP transparency-log witness
+Documentation=man:btp-witness(8) https://btp.securityops.co
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/btp-witness \
+    --bind 127.0.0.1:9443 \
+    --key /etc/btp-witness/key.bin \
+    --state /var/lib/btp-witness
+
+User=btp-witness
+Group=btp-witness
+
+ReadWritePaths=/var/lib/btp-witness
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryDenyWriteExecute=true
+LockPersonality=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @reboot
+
+LimitNOFILE=4096
+LimitNPROC=64
+TasksMax=32
+MemoryMax=256M
+
+Restart=on-failure
+RestartSec=5s
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=btp-witness
+Environment=BTP_LOG=btp_witness=info
+
+[Install]
+WantedBy=multi-user.target

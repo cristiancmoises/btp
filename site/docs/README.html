@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP — Berkeley Transport Protocol — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html" class="current">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP — Berkeley Transport Protocol</h1>
+<blockquote>A clean-break post-quantum successor to HTTP+TLS. Maintained by Cristian Cezar Moisés. Part of the SecurityOps ecosystem.</blockquote>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Project page</strong></td><td>&lt;https://btp.securityops.co&gt;</td></tr><tr><td><strong>Documentation</strong></td><td>&lt;https://btp.securityops.co/docs/&gt;</td></tr><tr><td><strong>Source</strong></td><td>&lt;https://git.securityops.co/cristiancmoises/btp&gt;</td></tr><tr><td><strong>License</strong></td><td>AGPL-3.0-or-later</td></tr><tr><td><strong>Contact</strong></td><td><a href="mailto:sac@securityops.co">sac@securityops.co</a></td></tr><tr><td><strong>OpenPGP key</strong></td><td>&lt;https://securityops.co/.well-known/security.asc&gt;</td></tr><tr><td><strong>Security policy</strong></td><td><a href="./SECURITY.html"><code>SECURITY.md</code></a> · &lt;https://securityops.co/.well-known/security.txt&gt;</td></tr></tbody></table>
+<hr>
+<p><strong>Status:</strong> Reference implementation, v0.1-pre. <strong>213 tests green, 0 warnings, 0 <code>unsafe</code>.</strong> Ready for external review; not yet ready for production deployment. See <a href="./BTP-AUDIT-PER-SPRINT.html"><code>BTP-AUDIT-PER-SPRINT.md</code></a> for the per-sprint security audit narrative and <a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a> for the adversary model.</p>
+<blockquote><strong>In Code We Trust.</strong></blockquote>
+<hr>
+<h2>Why a new protocol</h2>
+<p>HTTPS is thirty years of accreted compromises. TLS 1.3 is excellent classical cryptography, and PQ-TLS is being retrofitted, but the rest of the stack — cookies, headers, JavaScript-served crypto, CT bolted on after the fact, cross-origin coalescing — was never designed for the threat model we live in now.</p>
+<p>BTP starts over with five non-negotiable design rules:</p>
+<ol><li><strong>Post-quantum by construction.</strong> ML-DSA-87 (FIPS 204) signatures, ML-KEM-1024 (FIPS 203) key exchange. No classical fallback in the canonical release build (<code>--no-default-features</code>). No negotiation.</li><li><strong>No cookies. No User-Agent. No Referer.</strong> Privacy is a property of the protocol, not a setting.</li><li><strong>Content-addressed.</strong> Every response body is identified by its BLAKE3-256 digest. Cache by digest. Verify by digest.</li><li><strong>Capability-based authorization.</strong> Macaroon-style. No bearer tokens. No sessions.</li><li><strong>Mandatory key transparency.</strong> Every origin's signing key must appear in a public Merkle log, cosigned by independent witnesses across multiple jurisdictions, before a client trusts it.</li></ol>
+<p>The result is small, closed, auditable, and post-quantum from the wire up.</p>
+<hr>
+<h2>Architecture</h2>
+<pre><code>┌──────────────────────────────────────┐
+│  btpview  (terminal renderer)        │  signature verified before display
+├──────────────────────────────────────┤
+│  .btp document format                │  signed, content-addressed, block-oriented
+├──────────────────────────────────────┤
+│  BTP application protocol            │  request/response, capabilities, KT log,
+│                                      │  witness cosigs, trust policy
+├──────────────────────────────────────┤
+│  PQ transport                        │  ML-KEM-1024 + ChaCha20-Poly1305
+│                                      │  per-direction keys, padded plaintexts
+├──────────────────────────────────────┤
+│  TCP / IP                            │  length-prefixed framing
+└──────────────────────────────────────┘</code></pre>
+<p>Identity is enforced at the <strong>application layer</strong>, not the transport layer. The PQ transport gives confidentiality and integrity for the channel only. Identity binding flows through: signed <code>.btp</code> document → author public key → KT log inclusion proof → witnessed STH → trust policy. This separation is the inverse of HTTPS+CT, which conflates channel and identity into TLS.</p>
+<hr>
+<h2>What's in the repository</h2>
+<pre><code>btp/
+├── README.md                       this file
+├── SPEC.md                         normative protocol specification
+├── SPEC-WITNESS-BOOTSTRAP.md       CWM (Cosignature Witness Manifest)
+├── SPEC-OPERATOR-WITNESS-API.md    HTTP API contracts
+├── SPEC-HTML-PROFILE.md            sandboxed HTML profile v1
+├── THREAT-MODEL.md                 adversary model and out-of-scope properties
+├── BTP-AUDIT-PER-SPRINT.md         per-sprint security audit narrative
+├── RELEASE-CHECKLIST.md            v0.1 release gate
+├── RELEASE-NOTES-v0.1.md           draft release notes
+├── IANA-RR-TYPE-REQUEST.md         prepared RFC 6895 submission
+├── SECURITY.md                     vulnerability disclosure policy
+├── CHANGELOG.md
+├── crates/
+│   ├── btp/                        library (cryptography, frames, capabilities,
+│   │                               documents, KT log, transports, trust policy,
+│   │                               sandboxed HTML profile)
+│   ├── btp-bundle/                 trust-bundle assembly and operator/witness CLI
+│   ├── btp-cli/  →  btpctl         general command-line tool
+│   ├── btp-witness/                witness daemon (cosigning server)
+│   ├── btpd/     →  btpd           reference origin daemon
+│   └── btpview/  →  btpview        terminal renderer
+├── examples/
+│   ├── site/                       a sample .btp site (used in tests)
+│   └── docker-compose-quickstart.md
+├── scripts/
+│   ├── build-docs.py               regenerates site/docs/ from .md
+│   └── demo-trust.sh               end-to-end trust-bundle demo
+├── site/                           the project landing page (HTML/CSS/JS, 10 languages)
+│   ├── index.html
+│   ├── README.md
+│   └── docs/                       generated from the .md files at root
+├── well-known/                     RFC 9116 disclosure files (security.txt etc.)
+├── .forgejo/workflows/             CI (Forgejo Actions)
+└── crates/btp/fuzz/                seven cargo-fuzz targets</code></pre>
+<p>Approximately 9,700 lines of Rust. Builds clean on rustc stable; fuzz targets require nightly.</p>
+<hr>
+<h2>Quickstart</h2>
+<p>The canonical release build is <strong>post-quantum only</strong>, no Ed25519 fallback:</p>
+<pre><code># 1. Build the post-quantum release binary
+cargo build --workspace --release --no-default-features
+
+# 2. Run the test suite (213 tests across all crates)
+cargo test --workspace --release --no-default-features
+
+# 3. Compose a signed BTP document
+./target/release/btpctl genkey --out signer
+echo "# Hello, post-quantum world" &gt; hello.md
+./target/release/btpctl doc new --key signer --title "Hello" --input hello.md --out hello.btp
+
+# 4. Serve a directory
+mkdir site &amp;&amp; mv hello.btp site/index.btp
+./target/release/btpd --bind 127.0.0.1:4434 --root ./site &amp;
+
+# 5. Fetch
+./target/release/btpctl fetch btp://127.0.0.1:4434/ &gt; /dev/null
+
+# 6. Render in the terminal — signature verified before display
+./target/release/btpview btp://127.0.0.1:4434/</code></pre>
+<p>DNS-resolved fetch (port resolved from <code>BTP_HOSTS</code>-style file, fingerprint enforced):</p>
+<pre><code># btp.hosts file:  name  host:port  fingerprint-hex
+echo "example.btp 127.0.0.1:4434 &lt;author-fingerprint&gt;" &gt; btp.hosts
+BTP_HOSTS=$PWD/btp.hosts ./target/release/btpctl fetch btp://example.btp/</code></pre>
+<p>Trust-bundle fetch (anchored origin required, witness threshold enforced):</p>
+<pre><code>./target/release/btpctl fetch --trust bundle.json btp://example.btp/</code></pre>
+<p>For a complete deployment guide see the project page at &lt;https://btp.securityops.co/docs/&gt;.</p>
+<hr>
+<h2>Cryptographic facts pinned by tests</h2>
+<ul><li>ML-DSA-87 public key: exactly <strong>2592 bytes</strong> (FIPS 204 §4)</li><li>ML-DSA-87 signature: exactly <strong>4627 bytes</strong> (FIPS 204 §4)</li><li>Signature domain-separation context: <code>b"BTP/v1"</code></li><li>ML-KEM-1024 encapsulation key: <strong>1568 bytes</strong></li><li>ML-KEM-1024 ciphertext: <strong>1568 bytes</strong></li><li>ChaCha20-Poly1305 with 12-byte nonces, 16-byte tags</li><li>Per-direction AEAD keys: <code>BLAKE3_keyed_hash(prk, "c2s" | "s2c")</code></li><li>Plaintext padding to <strong>256-byte</strong> boundary before encryption</li><li>BLAKE3-256 throughout (digest, capabilities, KT log leaves + inner nodes)</li><li>KT log inclusion + consistency proofs verified for every tree size 1..=17 in property tests</li></ul>
+<hr>
+<h2>Threat model summary</h2>
+<p>In scope: passive observers, active network attackers, compromised intermediaries, compromised log operators, compromised DNS resolvers, single-witness compromise, quantum-capable adversaries (<code>harvest-now-decrypt-later</code>).</p>
+<p>Out of scope: endpoint compromise, side channels in upstream crypto libraries, cryptanalytic breaks of FIPS 203 / 204 or BLAKE3, threshold witness collusion, traffic-analysis resistance beyond per-frame padding.</p>
+<p>Full treatment in <a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a>.</p>
+<hr>
+<h2>Audit posture (end of sprint 76)</h2>
+<table><thead><tr><th>Severity</th><th>Open</th><th>Closed</th></tr></thead><tbody><tr><td>CRITICAL</td><td>0</td><td>—</td></tr><tr><td>HIGH</td><td>0</td><td>—</td></tr><tr><td>MEDIUM</td><td>0</td><td>8</td></tr><tr><td>LOW</td><td>5</td><td>7</td></tr><tr><td>INFO</td><td>0</td><td>9</td></tr></tbody></table>
+<p>All open LOWs are documented design choices, operational items (e.g. IANA assignment pending), or external dependencies. The per-sprint narrative is in <a href="./BTP-AUDIT-PER-SPRINT.html"><code>BTP-AUDIT-PER-SPRINT.md</code></a>.</p>
+<hr>
+<h2>What still stands between here and v0.1.0</h2>
+<p>The remaining work is operational, not implementation. See <a href="./RELEASE-CHECKLIST.html"><code>RELEASE-CHECKLIST.md</code></a> for the structured list. The short version:</p>
+<ul><li>Recruit 5+ independent witness operators across 3+ jurisdictions</li><li>Submit the IANA DNS RRTYPE assignment request per <a href="./IANA-RR-TYPE-REQUEST.html"><code>IANA-RR-TYPE-REQUEST.md</code></a> (formal channel: <code>dns-rrtype-applications@ietf.org</code>)</li><li>Run the nightly fuzz workflow 14 consecutive nights with zero new findings</li><li>Independent reproducible-build verification by a third party</li><li>External security audit</li></ul>
+<hr>
+<h2>License</h2>
+<p><a href="./LICENSE">AGPL-3.0-or-later</a>. The AGPL choice is consistent with the rest of the SecurityOps ecosystem and is intentional: any network operator running modified BTP code must publish their modifications under the same terms.</p>
+<hr>
+<h2>Acknowledgements</h2>
+<p>BTP is built directly on:</p>
+<ul><li><strong>FIPS 203</strong> (ML-KEM) and <strong>FIPS 204</strong> (ML-DSA), NIST's selected post-quantum standards.</li><li><strong>RFC 6962</strong> (Certificate Transparency), whose Merkle tree structure inspired the KT log.</li><li><strong>RFC 8439</strong> (ChaCha20-Poly1305).</li><li><strong>RFC 9116</strong> (<code>security.txt</code>), for the vulnerability disclosure metadata format.</li><li>The <strong>RustCrypto</strong> ecosystem (<code>ml-kem</code>, <code>ml-dsa</code>, <code>chacha20poly1305</code>, <code>ed25519-dalek</code>).</li><li>The <strong>BLAKE3</strong> team.</li><li>The <strong>macaroons</strong> paper (Birgisson et al., NDSS 2014).</li></ul>
+<p>None of these projects endorse BTP. Any defects in the way BTP composes them are the maintainer's alone.</p>
+<hr>
+<p><em>In Code We Trust.</em></p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

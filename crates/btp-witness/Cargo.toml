@@ -1,0 +1,29 @@
+[package]
+name = "btp-witness"
+description = "btp-witness — reference implementation of the witness HTTP API (SPEC-OPERATOR-WITNESS-API.md §4). Stub; full implementation in Sprint 30."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "btp-witness"
+path = "src/main.rs"
+
+[dependencies]
+btp = { path = "../btp" }
+blake3.workspace = true
+subtle.workspace = true
+axum.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+serde = { workspace = true }
+serde_json.workspace = true
+hex.workspace = true
+clap.workspace = true
+reqwest.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

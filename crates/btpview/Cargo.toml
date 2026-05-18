@@ -1,0 +1,22 @@
+[package]
+name = "btpview"
+description = "btpview — reference terminal renderer for .btp documents."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "btpview"
+path = "src/main.rs"
+
+[dependencies]
+btp = { path = "../btp" }
+clap.workspace = true
+serde_json.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

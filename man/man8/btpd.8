@@ -1,0 +1,224 @@
+.\" Manpage for btpd
+.TH BTPD 8 "May 2026" "btpd 0.5" "BTP Manual"
+.SH NAME
+btpd \- BTP origin server daemon
+.SH SYNOPSIS
+.B btpd
+[\fB\-\-bind\fR \fIADDR:PORT\fR]
+[\fB\-\-root\fR \fIDIR\fR]
+[\fB\-\-transport\fR \fIKIND\fR]
+[\fB\-\-pq\fR]
+[\fB\-\-verify-on-load\fR]
+[\fB\-\-trust-bundle\fR \fIPATH\fR]
+[\fB\-\-max-conns\fR \fIN\fR]
+[\fB\-\-rate-limit\fR \fIN/MIN\fR]
+.SH DESCRIPTION
+.B btpd
+is the reference BTP origin server. It serves
+.B .btp
+documents from a filesystem root over TCP, using either the
+plaintext loopback transport (development only) or the
+post-quantum encrypted transport (production). It optionally
+verifies every served document at load time and refuses to serve
+any whose signature fails to verify.
+.PP
+.B btpd
+is designed to run unprivileged behind a TLS-terminating reverse
+proxy (such as Nginx Proxy Manager) and to follow the principle
+of least authority: read-only filesystem, no network egress, no
+shell, no setuid, capability-dropped, namespace-isolated.
+.SH OPTIONS
+.TP
+.B \-\-bind \fIADDR:PORT\fR
+Listen on
+.IR ADDR:PORT .
+Default
+.BR 127.0.0.1:4434 .
+For production behind a reverse proxy, bind to a Unix socket via
+.BR \-\-bind\ unix:/run/btpd.sock .
+.TP
+.B \-\-root \fIDIR\fR
+Filesystem root from which documents are served. Each file ending
+in
+.B .btp
+is parsed; the URI path
+.B /foo/bar
+maps to
+.IR DIR/foo/bar.btp .
+Default
+.BR /var/lib/btpd .
+.TP
+.B \-\-transport \fIKIND\fR
+Wire-layer transport selection (Sprint 7+). Values:
+.RS
+.IP \[bu] 2
+.B evelin
+\- Evelin transport (default from v0.6). ML-KEM-1024 +
+ML-DSA-87 + ChaCha20-Poly1305 + Argon2id, with forward
+secrecy via session-key rotation every 2^20 records.
+Requires the
+.B evelin-transport
+feature at build time.
+.IP \[bu] 2
+.B pq
+\- Deprecated in-tree PqTransport (Sessions C/D). Same
+primitives but no forward-secrecy rotation. Will be removed
+in v0.8. Emits a warning at startup. Use only during the
+v0.6 → v0.7 migration window.
+.IP \[bu] 2
+.B loopback
+\- In-memory loopback transport. Testing only; not bound to
+any socket. Useful for protocol-level integration tests.
+.RE
+.IP
+See
+.B SPEC-EVELIN-MIGRATION.md
+for the operator migration recipe.
+.TP
+.B \-\-pq
+Enable the post-quantum encrypted transport (ML-KEM-1024 +
+ChaCha20-Poly1305). Without this flag,
+.B btpd
+uses the unencrypted loopback transport, which is only safe behind
+a trusted reverse proxy with TLS termination.
+.TP
+.B \-\-verify-on-load
+Verify the signature of every
+.B .btp
+file at startup. Files that fail verification are logged as
+errors and not served. Files added after startup are verified at
+serve time.
+.TP
+.B \-\-trust-bundle \fIPATH\fR
+Use the named trust bundle for origin lookups during witness
+verification. Default
+.BR /etc/btpd/trust-bundle.json .
+.TP
+.B \-\-max-conns \fIN\fR
+Maximum concurrent connections. Default 256.
+.TP
+.B \-\-rate-limit \fIN/MIN\fR
+Per-IP rate limit in requests per minute. Default
+.BR 60/min .
+Set to
+.B 0
+to disable.
+.SH EXIT STATUS
+.TP
+.B 0
+Clean shutdown (SIGINT or SIGTERM received).
+.TP
+.B 1
+Configuration error (invalid bind address, missing root directory,
+malformed trust bundle).
+.TP
+.B 2
+Cryptographic initialization failure (kernel CSPRNG unavailable,
+missing host key).
+.SH ENVIRONMENT
+.TP
+.B BTP_LOG
+Logging filter. Example:
+.BR BTP_LOG=btpd=info,btp=warn .
+.TP
+.B BTPD_HOST_KEY
+Path to the host's ML-DSA-87 identity key. Default
+.BR /etc/btpd/host_key.bin .
+.SH FILES
+.TP
+.B /etc/btpd/host_key.bin
+Server identity key (ML-DSA-87 secret + public, 4896 + 2592 bytes
+concatenated). Mode 0600, owned by the
+.B btpd
+user.
+.TP
+.B /etc/btpd/trust-bundle.json
+Trust anchor for witness verification.
+.TP
+.B /var/lib/btpd/
+Default document root.
+.TP
+.B /run/btpd.sock
+Optional Unix socket when bound via
+.BR --bind\ unix: .
+.TP
+.B /etc/systemd/system/btpd.service
+Systemd unit (see the
+.B deploy/systemd
+directory in the source distribution).
+.SH SECURITY
+.B btpd
+should NOT run as root. The shipped systemd unit and Dockerfile
+both drop to UID 10001 with no capabilities, read-only filesystem,
+and PrivateTmp.
+.PP
+Document signature verification (\fB\-\-verify-on-load\fR) is
+.B strongly recommended
+in production. Without it, a compromised filesystem could serve
+forged documents whose author public key does not match the
+expected origin identity. With it, every file is checked against
+its embedded author key; the witness-cosigned trust bundle anchors
+the origin's identity at a higher level.
+.PP
+The post-quantum transport (\fB\-\-pq\fR) uses ML-KEM-1024 (FIPS
+203) for key encapsulation and ChaCha20-Poly1305 for record-level
+authenticated encryption. Nonces are derived deterministically
+from a 64-bit sequence counter; counter overflow triggers a
+.B SeqOverflow
+error and terminates the connection (formally verified by Kani).
+.SH SIGNALS
+.TP
+.B SIGTERM, SIGINT
+Begin graceful shutdown: stop accepting new connections, drain
+in-flight requests up to a 30-second deadline, then exit.
+.TP
+.B SIGHUP
+Reload the trust bundle and re-verify all documents on disk.
+.SH EXAMPLES
+.SS Production deployment behind a reverse proxy
+.nf
+.RS
+$ btpd \\
+    --bind 127.0.0.1:4434 \\
+    --root /var/lib/btpd \\
+    --pq \\
+    --verify-on-load \\
+    --trust-bundle /etc/btpd/trust-bundle.json
+.RE
+.fi
+.SS Development on loopback (no PQ, no verification)
+.nf
+.RS
+$ btpd --bind 127.0.0.1:4434 --root ./site
+.RE
+.fi
+.SS Docker
+.nf
+.RS
+$ docker run --rm \\
+    -v /srv/site:/site:ro \\
+    -p 4434:4434 \\
+    btp/btpd:v0.5 \\
+    --bind 0.0.0.0:4434 \\
+    --root /site \\
+    --pq \\
+    --verify-on-load
+.RE
+.fi
+.SH SEE ALSO
+.BR btpctl (1),
+.BR btpview (1),
+.BR btp (5),
+.BR btp-witness (8),
+.BR btp-log-operator (8),
+.BR systemd (1)
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH REPORTING BUGS
+Issues: https://git.securityops.co/cristiancmoises/btp/issues
+.br
+Security: sac@securityops.co
+.SH COPYRIGHT
+Copyright (C) 2026 Cristian Cezar Moisés.
+.br
+Licensed under AGPL-3.0-or-later.

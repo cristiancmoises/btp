@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Berkeley Transport Protocol — the post-quantum web protocol. In Code We Trust.">
+<meta name="author" content="Cristian Cezar Moisés · securityops.co">
+<meta name="theme-color" content="#06080b">
+<title>BTP — Berkeley Transport Protocol · The Post-Quantum Web</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-0:#06080b; --bg-1:#0a0d12; --bg-2:#0f1218; --bg-3:#161a22; --bg-4:#1d222c;
+  --line-1:rgba(255,255,255,.05); --line-2:rgba(255,255,255,.10); --line-3:rgba(255,255,255,.16);
+  --text-1:#e6e9ee; --text-2:#98a0ad; --text-3:#5a6271; --text-4:#353c47;
+  --acc:#00ffa1; --acc-dim:#00b873; --acc-glow:rgba(0,255,161,.15); --acc-soft:rgba(0,255,161,.06);
+  --blue:#5b9dff; --purple:#a78bfa; --amber:#ffb547; --red:#ff5e6c; --gray:#6b7280; --pink:#ff6b9d;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Space Grotesk','Noto Sans Arabic','Noto Sans JP','Noto Sans KR','Noto Sans SC','Noto Sans Georgian',system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg-0);color:var(--text-1);font-family:var(--sans);font-size:15px;line-height:1.6;min-height:100vh;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 1200px 700px at 20% -10%,rgba(0,255,161,.06),transparent 50%),radial-gradient(ellipse 900px 500px at 100% 30%,rgba(91,157,255,.04),transparent 50%),radial-gradient(ellipse 800px 400px at 50% 100%,rgba(167,139,250,.03),transparent 50%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");opacity:.04;pointer-events:none;z-index:0}
+.container{max-width:1200px;margin:0 auto;padding:0 28px;position:relative;z-index:1}
+
+/* HEADER */
+header{position:sticky;top:0;z-index:100;background:rgba(6,8,11,.85);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--line-1)}
+.h-inner{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:24px}
+.h-left,.h-right{display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text-1);text-decoration:none}
+.brand-mark{width:22px;height:22px;position:relative;flex-shrink:0}
+.brand-mark::before,.brand-mark::after{content:'';position:absolute;inset:0;border:1.5px solid var(--acc)}
+.brand-mark::before{transform:rotate(45deg);border-radius:3px}
+.brand-mark::after{width:8px;height:8px;top:7px;left:7px;background:var(--acc);border:none}
+.brand span{color:var(--text-3)}
+.h-nav{display:flex;gap:2px}
+.h-nav a{font-family:var(--mono);font-size:11px;color:var(--text-2);text-decoration:none;padding:6px 11px;border-radius:4px;letter-spacing:.04em;transition:all .15s}
+.h-nav a:hover{color:var(--acc);background:var(--acc-soft)}
+@media(max-width:1000px){.h-nav{display:none}}
+.h-status{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;color:var(--text-2)}
+@media(max-width:600px){.h-status{display:none}}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.lang-selector{position:relative}
+.lang-btn{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg-2);border:1px solid var(--line-2);color:var(--text-1);border-radius:4px;cursor:pointer;font-family:var(--mono);font-size:11px;transition:all .15s}
+.lang-btn:hover{border-color:var(--acc);color:var(--acc)}
+.lang-btn .chev{font-size:8px;opacity:.6}
+.lang-menu{position:absolute;top:calc(100% + 6px);right:0;background:var(--bg-2);border:1px solid var(--line-2);border-radius:6px;padding:4px;min-width:200px;display:none;z-index:200;box-shadow:0 10px 40px rgba(0,0,0,.5);max-height:400px;overflow-y:auto}
+.lang-menu.open{display:block}
+.lang-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;background:transparent;border:none;color:var(--text-1);cursor:pointer;border-radius:4px;font-family:var(--mono);font-size:11px;text-align:left;transition:background .1s}
+.lang-menu button:hover{background:var(--bg-3);color:var(--acc)}
+.lang-menu button.active{color:var(--acc);background:var(--acc-soft)}
+.lang-menu .code{color:var(--text-3);font-size:9px;letter-spacing:.1em}
+[dir="rtl"] .lang-menu{right:auto;left:0}
+[dir="rtl"] .lang-menu button{text-align:right}
+
+/* HERO */
+.hero{padding:100px 0 80px;border-bottom:1px solid var(--line-1)}
+.hero-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:80px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:60px}}
+.hero-eyebrow{font-family:var(--mono);font-size:11px;color:var(--acc);font-weight:500;letter-spacing:.15em;text-transform:uppercase;margin-bottom:24px;display:flex;align-items:center;gap:12px}
+.hero-eyebrow::before{content:'';width:32px;height:1px;background:var(--acc)}
+.hero h1{font-family:var(--sans);font-size:clamp(40px,6vw,72px);font-weight:700;line-height:1.0;letter-spacing:-.035em;margin-bottom:28px}
+.hero h1 .acc{color:transparent;background:linear-gradient(135deg,var(--acc) 0%,#4dffc7 50%,var(--acc-dim) 100%);-webkit-background-clip:text;background-clip:text}
+.hero-lead{font-size:19px;line-height:1.6;color:var(--text-2);max-width:560px;margin-bottom:32px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:36px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:6px;font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.04em;text-decoration:none;text-transform:uppercase;transition:all .2s;cursor:pointer;border:1px solid transparent}
+.btn-primary{background:var(--acc);color:var(--bg-0)}
+.btn-primary:hover{background:#4dffc7;transform:translateY(-1px);box-shadow:0 6px 24px var(--acc-glow)}
+.btn-secondary{background:transparent;color:var(--text-1);border-color:var(--line-2)}
+.btn-secondary:hover{border-color:var(--acc);color:var(--acc)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:20px;font-family:var(--mono);font-size:11px;color:var(--text-3);padding-top:28px;border-top:1px solid var(--line-1)}
+.hero-meta-item{display:flex;align-items:center;gap:8px}
+.hero-meta-item::before{content:'◆';color:var(--acc-dim);font-size:8px}
+.hero-score-panel{background:linear-gradient(135deg,rgba(0,255,161,.04),rgba(91,157,255,.02));border:1px solid var(--line-2);border-radius:16px;padding:40px;position:relative;overflow:hidden}
+.hero-score-panel::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,var(--acc-glow),transparent 60%);pointer-events:none}
+.score-display{display:flex;align-items:flex-end;gap:4px;margin-bottom:12px;position:relative}
+.score-num{font-family:var(--mono);font-size:96px;font-weight:700;line-height:.9;letter-spacing:-.05em;background:linear-gradient(180deg,var(--acc) 0%,var(--acc-dim) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.score-denom{font-family:var(--mono);font-size:28px;color:var(--text-3);margin-bottom:8px}
+.score-label{font-family:var(--mono);font-size:12px;color:var(--acc);letter-spacing:.1em;text-transform:uppercase;font-weight:500;margin-bottom:28px;position:relative}
+.score-mini-bars{display:grid;gap:10px;position:relative}
+.score-mini-row{display:grid;grid-template-columns:110px 1fr 50px;align-items:center;gap:12px}
+.smr-label{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.smr-track{height:4px;background:var(--bg-3);border-radius:2px;overflow:hidden}
+.smr-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--acc-dim),var(--acc));animation:fillBar 1.5s cubic-bezier(.16,1,.3,1) forwards;transform-origin:left;transform:scaleX(0)}
+@keyframes fillBar{to{transform:scaleX(1)}}
+.smr-val{font-family:var(--mono);font-size:11px;color:var(--acc);font-weight:600;text-align:right}
+
+/* STATS STRIP */
+.stats-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line-1);border-top:1px solid var(--line-1);border-bottom:1px solid var(--line-1)}
+@media(max-width:700px){.stats-strip{grid-template-columns:repeat(2,1fr)}}
+.stat{padding:36px 28px;background:var(--bg-0);display:flex;flex-direction:column;gap:6px}
+.stat-num{font-family:var(--mono);font-size:40px;font-weight:700;letter-spacing:-.03em;color:var(--acc)}
+.stat-label{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase}
+
+/* SECTION */
+.section{padding:100px 0;border-bottom:1px solid var(--line-1);position:relative}
+.section-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:56px;gap:32px;flex-wrap:wrap}
+.section-head-left{max-width:720px}
+.section-tag{font-family:var(--mono);font-size:11px;color:var(--acc);font-weight:500;letter-spacing:.15em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.section-tag::before{content:'//';opacity:.6}
+.section h2{font-family:var(--sans);font-size:clamp(28px,4vw,44px);font-weight:600;line-height:1.1;letter-spacing:-.025em;margin-bottom:16px}
+.section-sub{font-size:16px;line-height:1.65;color:var(--text-2)}
+
+/* MEGA CARDS */
+.mega-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+@media(max-width:1100px){.mega-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.mega-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.mega-grid{grid-template-columns:1fr}}
+.mega-card{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:24px;position:relative;overflow:hidden;transition:all .3s cubic-bezier(.16,1,.3,1)}
+.mega-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--card-color);opacity:.5}
+.mega-card:hover{transform:translateY(-2px);background:var(--bg-2);border-color:var(--line-2);box-shadow:0 12px 40px -12px rgba(0,0,0,.5)}
+.mega-card.btp{border-color:rgba(0,255,161,.3)}
+.mega-card.btp::before{height:4px;opacity:1;box-shadow:0 0 20px var(--acc)}
+.mega-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:8px}
+.mega-card-name{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--card-color)}
+.mega-card-badge{font-family:var(--mono);font-size:8px;padding:3px 6px;border-radius:3px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;white-space:nowrap}
+.mega-card-badge.live{background:var(--acc-soft);color:var(--acc)}
+.mega-card-badge.legacy{background:rgba(91,157,255,.08);color:var(--blue)}
+.mega-card-badge.modern{background:rgba(255,181,71,.08);color:var(--amber)}
+.mega-card-badge.api{background:rgba(167,139,250,.08);color:var(--purple)}
+.mega-card-badge.realtime{background:rgba(255,107,157,.08);color:var(--pink)}
+.mega-card-score{display:flex;align-items:baseline;gap:4px;margin-bottom:4px}
+.mc-num{font-family:var(--mono);font-size:48px;font-weight:700;line-height:.9;letter-spacing:-.04em;color:var(--card-color)}
+.mc-denom{font-family:var(--mono);font-size:14px;color:var(--text-3)}
+.mega-card-verdict{font-size:12px;color:var(--text-2);margin:12px 0 16px;line-height:1.5;min-height:54px}
+.mega-bar{height:4px;background:var(--bg-3);border-radius:2px;overflow:hidden;margin-bottom:16px}
+.mega-bar-fill{height:100%;background:var(--card-color);border-radius:2px;width:0;animation:fillMega 1.2s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes fillMega{to{width:var(--target-w)}}
+.mega-card-stack{display:flex;flex-wrap:wrap;gap:4px}
+.mc-chip{font-family:var(--mono);font-size:9px;padding:3px 6px;border:1px solid var(--line-2);border-radius:3px;color:var(--text-3)}
+
+/* SECURITY HERO */
+.sec-hero{background:linear-gradient(180deg,var(--bg-1),var(--bg-2));border:1px solid var(--line-2);border-radius:16px;padding:56px;margin-bottom:60px;position:relative;overflow:hidden}
+.sec-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle 600px at 90% 110%,var(--acc-glow),transparent),radial-gradient(circle 400px at 10% 0%,rgba(91,157,255,.05),transparent);pointer-events:none}
+.sec-hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto;gap:60px;align-items:center}
+@media(max-width:800px){.sec-hero-inner{grid-template-columns:1fr;gap:32px}}
+.sec-hero-title{font-family:var(--sans);font-size:clamp(28px,4vw,44px);font-weight:600;line-height:1.1;letter-spacing:-.025em;margin-bottom:16px}
+.sec-hero-title .acc{color:var(--acc)}
+.sec-hero-text{font-size:16px;line-height:1.7;color:var(--text-2);max-width:560px}
+.sec-hero-stat{text-align:end}
+.sec-hero-stat-num{font-family:var(--mono);font-size:88px;font-weight:700;line-height:.9;letter-spacing:-.04em;color:var(--acc);text-shadow:0 0 40px var(--acc-glow)}
+.sec-hero-stat-label{font-family:var(--mono);font-size:11px;color:var(--text-2);margin-top:8px;letter-spacing:.1em;text-transform:uppercase}
+
+/* PILLARS */
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.pillars{grid-template-columns:1fr}}
+.pillar{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:32px;transition:all .3s}
+.pillar:hover{border-color:rgba(0,255,161,.25);background:var(--bg-2);box-shadow:0 0 0 1px rgba(0,255,161,.15),0 16px 48px -16px var(--acc-glow)}
+.pillar-num{font-family:var(--mono);font-size:11px;color:var(--text-4);font-weight:600;letter-spacing:.1em;margin-bottom:16px}
+.pillar-icon{width:44px;height:44px;border-radius:10px;background:var(--acc-soft);border:1px solid rgba(0,255,161,.2);display:flex;align-items:center;justify-content:center;margin-bottom:20px;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--acc)}
+.pillar h3{font-family:var(--sans);font-size:19px;font-weight:600;line-height:1.2;letter-spacing:-.015em;margin-bottom:12px}
+.pillar-text{font-size:14px;line-height:1.65;color:var(--text-2);margin-bottom:16px}
+.pillar-code{font-family:var(--mono);font-size:11px;color:var(--acc);background:var(--bg-0);border:1px solid var(--line-1);border-radius:6px;padding:8px 12px;word-break:break-all;direction:ltr;text-align:left}
+
+/* THREAT GRID */
+.threat-grid{display:grid;grid-template-columns:1.5fr repeat(5,1fr);background:var(--bg-1);border:1px solid var(--line-1);border-radius:12px;overflow:hidden}
+@media(max-width:800px){.threat-grid{display:block;overflow-x:auto;white-space:nowrap}.threat-grid > *{display:inline-block;white-space:normal;vertical-align:middle;min-width:120px}}
+.threat-cell{padding:14px 16px;border-bottom:1px solid var(--line-1);border-right:1px solid var(--line-1);display:flex;align-items:center;font-size:13px}
+.threat-cell:nth-child(6n){border-right:none}
+.threat-grid > .threat-cell:nth-last-child(-n+6){border-bottom:none}
+.threat-head{background:var(--bg-2);font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.threat-head.btp{color:var(--acc)}
+.threat-head.https{color:var(--blue)}
+.threat-head.http3{color:var(--amber)}
+.threat-head.grpc{color:var(--purple)}
+.threat-head.wss{color:var(--pink)}
+.threat-label{font-family:var(--mono);font-size:12px;color:var(--text-1);font-weight:500}
+.threat-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px}
+.threat-icon{width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:11px;flex-shrink:0}
+.ti-block{background:rgba(0,255,161,.12);color:var(--acc);border:1px solid rgba(0,255,161,.3)}
+.ti-partial{background:rgba(255,181,71,.12);color:var(--amber);border:1px solid rgba(255,181,71,.3)}
+.ti-vuln{background:rgba(255,94,108,.12);color:var(--red);border:1px solid rgba(255,94,108,.3)}
+.ti-na{background:var(--bg-3);color:var(--text-4);border:1px solid var(--line-1)}
+
+/* RADAR */
+.radar-section{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+@media(max-width:900px){.radar-section{grid-template-columns:1fr;gap:40px}}
+.radar-wrap{background:var(--bg-1);border:1px solid var(--line-1);border-radius:16px;padding:32px;display:flex;align-items:center;justify-content:center}
+#radar-svg{width:100%;max-width:480px;height:auto}
+.radar-legend{display:grid;gap:10px}
+.radar-leg-item{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--bg-1);border:1px solid var(--line-1);border-radius:10px}
+.radar-leg-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.radar-leg-name{font-family:var(--mono);font-size:13px;font-weight:600;flex:1}
+.radar-leg-score{font-family:var(--mono);font-size:18px;font-weight:700}
+.radar-leg-denom{font-family:var(--mono);font-size:12px;color:var(--text-3)}
+
+/* ATTACK */
+.attack-section{background:var(--bg-1);border:1px solid var(--line-1);border-radius:16px;padding:40px}
+.attack-bars{display:grid;gap:24px;margin-top:32px}
+.attack-row{display:grid;grid-template-columns:140px 1fr 70px;align-items:center;gap:20px}
+@media(max-width:600px){.attack-row{grid-template-columns:90px 1fr 50px;gap:12px}}
+.attack-name{font-family:var(--mono);font-size:13px;font-weight:600}
+.attack-bar-wrap{height:28px;background:var(--bg-3);border-radius:6px;position:relative;overflow:hidden}
+.attack-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 12px;font-family:var(--mono);font-size:11px;color:#06080b;font-weight:700;transition:width 1.2s cubic-bezier(.16,1,.3,1)}
+.attack-num{font-family:var(--mono);font-size:16px;font-weight:700;text-align:end}
+
+/* DOCS */
+.docs-grid{display:grid;grid-template-columns:240px 1fr;gap:60px}
+@media(max-width:900px){.docs-grid{grid-template-columns:1fr;gap:40px}}
+.docs-toc{position:sticky;top:90px;align-self:start}
+.docs-toc h4{font-family:var(--mono);font-size:10px;color:var(--text-3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;font-weight:500}
+.docs-toc a{display:block;padding:8px 12px;color:var(--text-2);text-decoration:none;font-family:var(--mono);font-size:12px;border-left:2px solid transparent;transition:all .15s}
+.docs-toc a:hover,.docs-toc a.active{color:var(--acc);border-left-color:var(--acc);background:var(--acc-soft)}
+[dir="rtl"] .docs-toc a{border-left:none;border-right:2px solid transparent}
+[dir="rtl"] .docs-toc a:hover,[dir="rtl"] .docs-toc a.active{border-right-color:var(--acc)}
+.docs-content{display:grid;gap:60px}
+.doc-block{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:36px}
+.doc-block h3{font-family:var(--sans);font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.02em;margin-bottom:20px}
+.doc-block p{color:var(--text-2);margin-bottom:16px;line-height:1.7}
+.doc-block ul{padding-inline-start:18px;margin-bottom:16px}
+.doc-block li{color:var(--text-2);margin-bottom:8px;padding-inline-start:6px}
+.doc-block li::marker{color:var(--acc)}
+.doc-block code{font-family:var(--mono);font-size:13px;color:var(--acc);background:var(--bg-0);padding:2px 6px;border-radius:3px;border:1px solid var(--line-1)}
+.code-block{font-family:var(--mono);font-size:12px;line-height:1.65;background:var(--bg-0);border:1px solid var(--line-1);border-radius:8px;padding:20px;margin:16px 0;overflow-x:auto;color:var(--text-2);direction:ltr;text-align:left;white-space:pre}
+.code-block .cm{color:var(--text-4)}
+.code-block .kw{color:var(--pink)}
+.code-block .fn{color:var(--blue)}
+.code-block .str{color:var(--amber)}
+.code-block .ac{color:var(--acc)}
+.stack-diagram{font-family:var(--mono);font-size:11px;line-height:1.5;background:var(--bg-0);border:1px solid var(--line-1);border-radius:8px;padding:24px;margin:16px 0;overflow-x:auto;color:var(--text-2);white-space:pre;direction:ltr;text-align:left}
+.stack-diagram .ly{color:var(--acc);font-weight:600}
+.stack-diagram .lb{color:var(--text-3)}
+.component-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:24px}
+.component-card{background:var(--bg-0);border:1px solid var(--line-1);border-radius:10px;padding:20px}
+.component-name{font-family:var(--mono);font-size:13px;color:var(--acc);font-weight:600;margin-bottom:8px}
+.component-desc{font-size:12px;color:var(--text-2);line-height:1.6}
+
+/* TESTS */
+.test-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.test-card{background:var(--bg-1);border:1px solid var(--line-1);border-radius:12px;padding:28px;position:relative;overflow:hidden}
+.test-card.pass{border-color:rgba(0,255,161,.3)}
+.test-card-num{font-family:var(--mono);font-size:36px;font-weight:700;color:var(--acc);line-height:1;letter-spacing:-.03em}
+.test-card-denom{font-family:var(--mono);font-size:16px;color:var(--text-3)}
+.test-card-label{font-family:var(--mono);font-size:11px;color:var(--text-2);margin-top:8px;letter-spacing:.05em}
+.test-card-sub{font-size:12px;color:var(--text-3);margin-top:4px}
+.test-bar{height:3px;background:var(--bg-3);border-radius:2px;margin-top:16px;overflow:hidden}
+.test-bar-fill{height:100%;background:var(--acc);border-radius:2px;width:100%}
+
+/* ROADMAP */
+.roadmap{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:800px){.roadmap{grid-template-columns:1fr}}
+.roadmap-card{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:32px}
+.roadmap-card.done{border-color:rgba(0,255,161,.25)}
+.roadmap-card.next{border-color:rgba(255,181,71,.25)}
+.roadmap-card.future{border-color:var(--line-2)}
+.roadmap-status{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:600;padding:4px 10px;border-radius:4px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:20px}
+.roadmap-status.done{background:var(--acc-soft);color:var(--acc)}
+.roadmap-status.next{background:rgba(255,181,71,.08);color:var(--amber)}
+.roadmap-status.future{background:rgba(91,157,255,.08);color:var(--blue)}
+.roadmap-card h3{font-family:var(--sans);font-size:20px;font-weight:600;margin-bottom:16px;letter-spacing:-.015em}
+.roadmap-list{list-style:none;padding:0}
+.roadmap-list li{padding:6px 0;font-family:var(--mono);font-size:12px;color:var(--text-2);display:flex;gap:10px;align-items:flex-start}
+.roadmap-list li::before{content:'▸';color:var(--acc-dim);flex-shrink:0}
+[dir="rtl"] .roadmap-list li::before{content:'◂'}
+
+/* ECOSYSTEM */
+.eco-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.eco-card{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:28px;transition:all .3s}
+.eco-card:hover{border-color:rgba(0,255,161,.25);background:var(--bg-2)}
+.eco-card-icon{width:40px;height:40px;border-radius:8px;background:var(--acc-soft);border:1px solid rgba(0,255,161,.2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--acc);margin-bottom:16px}
+.eco-card-name{font-family:var(--mono);font-size:14px;color:var(--text-1);font-weight:600;margin-bottom:8px}
+.eco-card-tag{font-family:var(--mono);font-size:10px;color:var(--acc);letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.eco-card-text{font-size:13px;color:var(--text-2);line-height:1.6}
+
+/* QUICKSTART */
+.qs-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:800px){.qs-grid{grid-template-columns:1fr}}
+.qs-block{background:var(--bg-1);border:1px solid var(--line-1);border-radius:14px;padding:36px}
+.qs-block h4{font-family:var(--mono);font-size:11px;color:var(--acc);letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}
+.qs-block h3{font-family:var(--sans);font-size:22px;font-weight:600;margin-bottom:16px;letter-spacing:-.02em}
+.qs-block p{color:var(--text-2);margin-bottom:16px;line-height:1.7}
+
+/* FOOTER */
+footer{padding:80px 0 40px;border-top:1px solid var(--line-1);margin-top:40px}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:60px;margin-bottom:60px}
+@media(max-width:800px){.footer-top{grid-template-columns:1fr 1fr;gap:32px}}
+@media(max-width:480px){.footer-top{grid-template-columns:1fr}}
+.footer-brand h3{font-family:var(--sans);font-size:28px;font-weight:700;margin-bottom:12px;letter-spacing:-.025em}
+.footer-brand p{color:var(--text-2);line-height:1.6;margin-bottom:16px;font-size:14px;max-width:360px}
+.footer-slogan{font-family:var(--mono);font-size:13px;color:var(--acc);letter-spacing:.04em;font-weight:500;padding:10px 14px;border:1px solid rgba(0,255,161,.2);border-radius:6px;background:var(--acc-soft);display:inline-block}
+.footer-col h4{font-family:var(--mono);font-size:11px;color:var(--text-3);font-weight:500;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}
+.footer-col a{display:block;padding:4px 0;color:var(--text-2);text-decoration:none;font-family:var(--mono);font-size:13px;transition:color .15s}
+.footer-col a:hover{color:var(--acc)}
+.footer-bottom{padding-top:32px;border-top:1px solid var(--line-1);font-family:var(--mono);font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.footer-bottom .acc-link{color:var(--acc)}
+
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s,transform .7s}
+.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container h-inner">
+    <div class="h-left">
+      <a href="#" class="brand"><span class="brand-mark"></span>BTP<span> · securityops.co</span></a>
+      <nav class="h-nav">
+        <a href="#compare" data-i="nav_compare">Comparison</a>
+        <a href="#security" data-i="nav_security">Security</a>
+        <a href="#docs" data-i="nav_docs">Docs</a>
+        <a href="#tests" data-i="nav_tests">Tests</a>
+        <a href="#roadmap" data-i="nav_roadmap">Roadmap</a>
+        <a href="#start" data-i="nav_start">Get Started</a>
+      </nav>
+    </div>
+    <div class="h-right">
+      <div class="h-status">
+        <span class="live-dot"></span>
+        <span data-i="header_status">BTP v0.6 · LIVE</span>
+      </div>
+      <div class="lang-selector">
+        <button class="lang-btn" onclick="toggleLangMenu()" aria-label="Language selector">
+          <span id="lang-current">EN</span>
+          <span class="chev">▼</span>
+        </button>
+        <div class="lang-menu" id="lang-menu" role="menu"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="hero-eyebrow" data-i="hero_eyebrow">Official Site · Security Report · 2026</div>
+        <h1>
+          <span data-i="hero_t1">The most secure</span><br>
+          <span data-i="hero_t2">web protocol</span><br>
+          <span data-i="hero_t3">is</span> <span class="acc">BTP</span>.
+        </h1>
+        <p class="hero-lead" data-i="hero_lead">Berkeley Transport Protocol is the first application protocol designed with post-quantum cryptography as a normative property — not optional, not retrofit, not negotiable. Built to replace HTTPS for a threat model that includes quantum adversaries, mass surveillance, and compromised certificate authorities.</p>
+        <div class="hero-cta">
+          <a href="#docs" class="btn btn-primary" data-i="btn_docs">Read Documentation</a>
+          <a href="#start" class="btn btn-secondary" data-i="btn_start">Get Started</a>
+          <a href="https://btp-gw.securityops.co/" class="btn btn-secondary" target="_blank" rel="noopener" data-i="btn_try">Try in Browser →</a>
+        </div>
+        <div class="hero-meta">
+          <span class="hero-meta-item">Cristian Cezar Moisés</span>
+          <span class="hero-meta-item">git.securityops.co/cristiancmoises/btp</span>
+          <span class="hero-meta-item">Apache-2.0 (impl) · CC-BY 4.0 (spec)</span>
+          <span class="hero-meta-item" data-i="hero_meta_prod">Live: securityops.co</span>
+        </div>
+      </div>
+      <div class="hero-score-panel">
+        <div class="score-label" data-i="score_label">Security Score</div>
+        <div class="score-display">
+          <span class="score-num">97</span>
+          <span class="score-denom">/ 100</span>
+        </div>
+        <div class="score-mini-bars">
+          <div class="score-mini-row">
+            <span class="smr-label" data-i="dim_pq">PQ Crypto</span>
+            <div class="smr-track"><div class="smr-fill" style="width:100%"></div></div>
+            <span class="smr-val">20/20</span>
+          </div>
+          <div class="score-mini-row">
+            <span class="smr-label" data-i="dim_priv">Privacy</span>
+            <div class="smr-track"><div class="smr-fill" style="width:95%"></div></div>
+            <span class="smr-val">19/20</span>
+          </div>
+          <div class="score-mini-row">
+            <span class="smr-label" data-i="dim_integ">Integrity</span>
+            <div class="smr-track"><div class="smr-fill" style="width:100%"></div></div>
+            <span class="smr-val">15/15</span>
+          </div>
+          <div class="score-mini-row">
+            <span class="smr-label" data-i="dim_auth">Authorization</span>
+            <div class="smr-track"><div class="smr-fill" style="width:93%"></div></div>
+            <span class="smr-val">14/15</span>
+          </div>
+          <div class="score-mini-row">
+            <span class="smr-label" data-i="dim_ident">Identity</span>
+            <div class="smr-track"><div class="smr-fill" style="width:93%"></div></div>
+            <span class="smr-val">14/15</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="stats-strip">
+    <div class="stat"><span class="stat-num">233+</span><span class="stat-label" data-i="stat_tests">Tests Passing</span></div>
+    <div class="stat"><span class="stat-num">7/7</span><span class="stat-label" data-i="stat_sprints">Sprints Complete</span></div>
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label" data-i="stat_unsafe">Unsafe Rust Blocks</span></div>
+    <div class="stat"><span class="stat-num">100%</span><span class="stat-label" data-i="stat_pq">Post-Quantum Native</span></div>
+  </div>
+</div>
+
+<section class="section reveal" id="compare">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_cmp_tag">Protocol Comparison</div>
+      <h2 data-i="sec_cmp_t">BTP vs the modern web stack</h2>
+      <p class="section-sub" data-i="sec_cmp_s">Evaluation across seven critical dimensions against the protocols that actually carry today's internet: HTTPS, HTTP/3, gRPC, and WebSocket Secure. Scores reflect protocol-level design, not implementation quality of specific products.</p>
+    </div></div>
+    <div class="mega-grid" id="proto-grid"></div>
+  </div>
+</section>
+
+<section class="section reveal" id="security">
+  <div class="container">
+    <div class="sec-hero">
+      <div class="sec-hero-inner">
+        <div>
+          <div class="section-tag" data-i="sec_why_tag">Security Analysis</div>
+          <h2 class="sec-hero-title"><span data-i="sec_why_t1">Why</span> <span class="acc">BTP</span> <span data-i="sec_why_t2">is the most secure</span></h2>
+          <p class="sec-hero-text" data-i="sec_why_text">Security in BTP is not configuration — it is a property of the protocol. Normative ML-DSA-87, the absence of privileged JavaScript for cryptography, content addressing via BLAKE3-256, and mandatory key transparency eliminate entire classes of attacks that HTTPS, HTTP/3, gRPC, and WebSocket carry by inheritance.</p>
+        </div>
+        <div class="sec-hero-stat">
+          <div class="sec-hero-stat-num">10/10</div>
+          <div class="sec-hero-stat-label" data-i="sec_why_stat">Attacks blocked<br>by design</div>
+        </div>
+      </div>
+    </div>
+    <div class="section-header" style="margin-bottom:32px"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_pil_tag">10 Security Pillars</div>
+      <h2 data-i="sec_pil_t">What makes BTP immune by construction</h2>
+    </div></div>
+    <div class="pillars" id="pillars"></div>
+  </div>
+</section>
+
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_thr_tag">Attack Resistance</div>
+      <h2 data-i="sec_thr_t">Threat matrix by protocol</h2>
+      <p class="section-sub" data-i="sec_thr_s">Each row is a real and well-documented attack class. Columns show whether each protocol resists by design, is partially mitigated, or remains structurally vulnerable.</p>
+    </div></div>
+    <div class="threat-grid" id="threat-grid"></div>
+  </div>
+</section>
+
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_rad_tag">Multidimensional Analysis</div>
+      <h2 data-i="sec_rad_t">Comparative radar</h2>
+      <p class="section-sub" data-i="sec_rad_s">Seven dimensions in a single visualization. BTP occupies the largest polygon in every critical security dimension.</p>
+    </div></div>
+    <div class="radar-section">
+      <div class="radar-wrap"><svg id="radar-svg" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="radar-legend" id="radar-legend"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_surf_tag">Attack Surface</div>
+      <h2 data-i="sec_surf_t">Smaller surface, safer protocol</h2>
+      <p class="section-sub" data-i="sec_surf_s">Attack surface index based on exposed vectors: cookies, privileged JavaScript, centralized CA, ASCII parsing, protocol fallback, fingerprinting headers, connection coalescing, and tracking primitives.</p>
+    </div></div>
+    <div class="attack-section">
+      <div class="attack-bars" id="attack-bars"></div>
+      <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--line-1);font-family:var(--mono);font-size:11px;color:var(--text-3);line-height:1.7" data-i="sec_surf_m"><strong style="color:var(--text-2)">Methodology:</strong> aggregate 100-point index summing known vectors — cookies (15), JS crypto (15), CA tree (15), HTML+CSS+JS sandbox (10), ASCII parsing (10), downgrade attacks (10), session hijack (8), fingerprinting headers (7), connection coalescing (5), tracking pixels (5).</div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="docs">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_docs_tag">Technical Documentation</div>
+      <h2 data-i="sec_docs_t">BTP v0.6 — Architecture &amp; Specification</h2>
+      <p class="section-sub" data-i="sec_docs_s">Reference documentation for the production release. Sprints 1–6 complete with every component verified end-to-end. Documentation kept in English for technical accuracy.</p>
+    </div></div>
+    <div class="docs-grid">
+      <aside class="docs-toc">
+        <h4 data-i="toc_t">Contents</h4>
+        <a href="#doc-arch" data-i="toc_arch">Architecture</a>
+        <a href="#doc-comp" data-i="toc_comp">Core Components</a>
+        <a href="#doc-frame" data-i="toc_frame">Wire Format</a>
+        <a href="#doc-crypto" data-i="toc_crypto">Cryptography</a>
+        <a href="#doc-doc" data-i="toc_doc">Document Format</a>
+        <a href="#doc-cap" data-i="toc_cap">Capabilities</a>
+        <a href="#doc-kt" data-i="toc_kt">Key Transparency</a>
+        <a href="#doc-norm" data-i="toc_norm">Normative Requirements</a>
+      </aside>
+      <div class="docs-content">
+
+        <div class="doc-block" id="doc-arch">
+          <h3>Architecture Overview</h3>
+          <p>BTP is a layered protocol with strict separation between transport, application semantics, and document format. Each layer is pluggable: the transport trait abstraction allows swapping TCP for Evelin (post-quantum AEAD) without touching higher layers.</p>
+<div class="stack-diagram"><span class="ly">┌──────────────────────────────────────┐</span>
+<span class="ly">│</span>  btpview <span class="lb">(terminal renderer)</span>     <span class="ly">│</span>  Sprint 6
+<span class="ly">├──────────────────────────────────────┤</span>
+<span class="ly">│</span>  .btp document format                <span class="ly">│</span>  signed · content-addressed
+<span class="ly">├──────────────────────────────────────┤</span>
+<span class="ly">│</span>  BTP application protocol            <span class="ly">│</span>  req/resp · caps · KT
+<span class="ly">├──────────────────────────────────────┤</span>
+<span class="ly">│</span>  Transport <span class="lb">(TCP · Evelin next)</span>      <span class="ly">│</span>  Sprint 3 — pluggable trait
+<span class="ly">└──────────────────────────────────────┘</span></div>
+          <p>The wire format uses CBOR for type-safe binary frames, eliminating entire classes of ASCII parser confusion attacks that plague HTTP. Every frame is length-prefixed, CBOR-tagged, and includes a stream identifier.</p>
+        </div>
+
+        <div class="doc-block" id="doc-comp">
+          <h3>Core Components</h3>
+          <p>The reference implementation is organized into focused Rust crates and binaries. All code is memory-safe with zero <code>unsafe</code> blocks. CI runs on Ubuntu, macOS, and Windows.</p>
+          <div class="component-grid">
+            <div class="component-card"><div class="component-name">btpd</div><div class="component-desc">Server daemon. Serves signed <code>.btp</code> documents over the configured transport. Sprint 3+.</div></div>
+            <div class="component-card"><div class="component-name">btpview</div><div class="component-desc">Terminal-based renderer. Verifies ML-DSA-87 signatures before rendering any content. Sprint 6.</div></div>
+            <div class="component-card"><div class="component-name">btpctl</div><div class="component-desc">CLI toolchain. Subcommands: <code>genkey</code>, <code>doc</code>, <code>cap</code>, <code>echo</code>, <code>fetch</code>.</div></div>
+            <div class="component-card"><div class="component-name">btp/crypto.rs</div><div class="component-desc">ML-DSA-87 (FIPS 204) signatures + BLAKE3-256 hashing. Real PQ since Sprint 1.</div></div>
+            <div class="component-card"><div class="component-name">btp/cap.rs</div><div class="component-desc">Macaroon-style capabilities with caveat attenuation. No bearer tokens, no sessions.</div></div>
+            <div class="component-card"><div class="component-name">btp/ktlog.rs</div><div class="component-desc">RFC-6962-style Key Transparency log with BLAKE3-256. Inclusion proof mandatory.</div></div>
+            <div class="component-card"><div class="component-name">btp/transport.rs</div><div class="component-desc">Pluggable transport trait. Backends: Loopback (testing), TcpTransport (production), Evelin (next).</div></div>
+            <div class="component-card"><div class="component-name">btp/doc.rs</div><div class="component-desc">.btp document format: signed, content-addressed, block-structured.</div></div>
+            <div class="component-card"><div class="component-name">btp/frame.rs</div><div class="component-desc">CBOR-tagged frame codec. Type-safe binary encoding for all wire traffic.</div></div>
+          </div>
+        </div>
+
+        <div class="doc-block" id="doc-frame">
+          <h3>Wire Format</h3>
+          <p>BTP frames are length-prefixed, CBOR-encoded binary structures. Stream IDs use 62-bit varints with the low bit indicating direction (server-initiated vs client-initiated).</p>
+<div class="code-block"><span class="cm">// Wire format over TCP transport</span>
+[<span class="ac">4 bytes</span>: frame_len u32 BE] [<span class="ac">frame_bytes</span>...]
+
+<span class="cm">// Frame layout (CBOR-encoded)</span>
+[<span class="kw">varint</span>: stream_id] [<span class="kw">u8</span>: frame_type] [<span class="kw">payload</span>...]
+
+<span class="cm">// Frame types</span>
+REQUEST   = <span class="str">0x01</span>
+RESPONSE  = <span class="str">0x02</span>
+DATA      = <span class="str">0x03</span>
+SIGCHAIN  = <span class="str">0x04</span>  <span class="cm">// signature chain attestation</span>
+CAP       = <span class="str">0x05</span>  <span class="cm">// capability presentation</span>
+KTPROOF   = <span class="str">0x06</span>  <span class="cm">// key transparency inclusion proof</span>
+CLOSE     = <span class="str">0x07</span>  <span class="cm">// graceful stream close</span></div>
+        </div>
+
+        <div class="doc-block" id="doc-crypto">
+          <h3>Cryptography</h3>
+          <p>BTP uses post-quantum primitives normatively. There is no negotiation, no fallback, no downgrade path. Implementations that do not implement these primitives are not BTP-compliant.</p>
+          <ul>
+            <li><strong style="color:var(--acc)">Signatures:</strong> <code>ML-DSA-87</code> (FIPS 204, formerly Dilithium-5) — 4627-byte signatures, 2592-byte public keys</li>
+            <li><strong style="color:var(--acc)">Hash:</strong> <code>BLAKE3-256</code> for content addressing, KT log internal hash, and digests</li>
+            <li><strong style="color:var(--acc)">Domain separation:</strong> <code>b"BTP/v1"</code> applied to all signature inputs (SPEC §2.4)</li>
+            <li><strong style="color:var(--acc)">Next transport:</strong> Evelin with <code>ML-KEM-1024</code> + <code>ChaCha20-Poly1305</code> + <code>Argon2id</code></li>
+            <li><strong style="color:var(--acc)">Banned primitives:</strong> RSA, ECDSA, Ed25519, X25519, SHA-1, MD5 — explicitly forbidden by spec</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" id="doc-doc">
+          <h3>Document Format (.btp)</h3>
+          <p>A .btp document is a CBOR-encoded structure containing a header, a sequence of content blocks, and an ML-DSA-87 signature over the entire content. The content digest (BLAKE3-256) is the document's canonical address.</p>
+<div class="code-block"><span class="kw">BtpDocument</span> {
+  <span class="fn">version</span>:   <span class="str">u8</span>,                  <span class="cm">// = 1</span>
+  <span class="fn">origin</span>:    <span class="str">OriginKey</span>,           <span class="cm">// ML-DSA-87 public key (2592 bytes)</span>
+  <span class="fn">created</span>:   <span class="str">u64</span>,                 <span class="cm">// unix epoch (server-asserted)</span>
+  <span class="fn">blocks</span>:    <span class="str">Vec&lt;Block&gt;</span>,          <span class="cm">// content blocks</span>
+  <span class="fn">digest</span>:    <span class="str">[u8; 32]</span>,            <span class="cm">// BLAKE3-256(blocks)</span>
+  <span class="fn">signature</span>: <span class="str">[u8; 4627]</span>,          <span class="cm">// ML-DSA-87(digest)</span>
+}
+
+<span class="cm">// Canonical address</span>
+<span class="kw">fn</span> <span class="fn">address</span>(doc: &amp;BtpDocument) -&gt; <span class="str">[u8; 32]</span> {
+  blake3::<span class="fn">hash</span>(&amp;doc.blocks)
+}</div>
+        </div>
+
+        <div class="doc-block" id="doc-cap">
+          <h3>Capabilities</h3>
+          <p>BTP uses macaroon-style capabilities for authorization. Capabilities can be attenuated client-side without contacting the issuer — restricting scope, expiration, or path. This makes bearer-token theft fundamentally less dangerous: a stolen capability is already constrained.</p>
+<div class="code-block"><span class="cm">// Issue a capability (server-side)</span>
+<span class="kw">let</span> cap = <span class="fn">Cap::new</span>(origin_key)
+  .<span class="fn">caveat</span>(<span class="str">"path=/docs/*"</span>)
+  .<span class="fn">caveat</span>(<span class="str">"expires=2026-12-31T23:59:59Z"</span>)
+  .<span class="fn">sign</span>();
+
+<span class="cm">// Attenuate further (client-side, no server call)</span>
+<span class="kw">let</span> narrower = cap.<span class="fn">attenuate</span>(<span class="str">"path=/docs/public/*"</span>);
+
+<span class="cm">// Verify at server</span>
+cap.<span class="fn">verify</span>(&amp;origin_key, &amp;request_context)?;</div>
+        </div>
+
+        <div class="doc-block" id="doc-kt">
+          <h3>Key Transparency</h3>
+          <p>Every origin's signing key MUST appear in a public Merkle log (BLAKE3-256, RFC-6962 style). Clients reject responses without a verifiable inclusion proof. This eliminates the central-CA-compromise attack vector that haunts HTTPS.</p>
+          <ul>
+            <li>Public, append-only, Merkle-tree-backed log</li>
+            <li>BLAKE3-256 internal hash; ML-DSA-87 log signatures</li>
+            <li>Mandatory inclusion proof in every response (KTPROOF frame)</li>
+            <li>Out-of-band auditors verify log consistency via gossip protocol</li>
+            <li>Origin key rotation creates a new log entry; old keys remain auditable</li>
+          </ul>
+        </div>
+
+        <div class="doc-block" id="doc-norm">
+          <h3>Normative Requirements</h3>
+          <p>These are protocol-level requirements. Implementations that violate any of them are not BTP-conformant. There are no optional bypasses.</p>
+          <ul>
+            <li><strong>MUST</strong> use ML-DSA-87 for all signatures. No classical fallback permitted.</li>
+            <li><strong>MUST</strong> verify Key Transparency inclusion proof before accepting any response.</li>
+            <li><strong>MUST NOT</strong> implement, send, or accept cookies, User-Agent, or Referer headers.</li>
+            <li><strong>MUST</strong> isolate connections per origin. Cross-site connection coalescing is forbidden.</li>
+            <li><strong>MUST NOT</strong> allow JavaScript or any client-side scripting to handle protocol-level cryptography.</li>
+            <li><strong>MUST</strong> address documents by BLAKE3-256 digest. URL-only addressing is forbidden.</li>
+            <li><strong>MUST</strong> use CBOR for all frame encoding. ASCII parsing is forbidden in the wire format.</li>
+            <li><strong>MUST</strong> reject any document whose signature fails verification, even if served over an authenticated transport.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="tests">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_t_tag">Tests &amp; Verification</div>
+      <h2 data-i="sec_t_t">Continuous verification</h2>
+      <p class="section-sub" data-i="sec_t_s">Every sprint maintains the invariant of all tests passing with zero clippy warnings. CI matrix covers Ubuntu, macOS, and Windows. Below is the breakdown of the 50 tests that gate every commit.</p>
+    </div></div>
+    <div class="test-grid" id="test-grid"></div>
+  </div>
+</section>
+
+<section class="section reveal" id="roadmap">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_r_tag">Roadmap</div>
+      <h2 data-i="sec_r_t">Where BTP is going</h2>
+      <p class="section-sub" data-i="sec_r_s">Sprint timeline with clear deliverables. Each sprint ends with verified, tested, documented code — no work-in-progress reaches production.</p>
+    </div></div>
+    <div class="roadmap" id="roadmap"></div>
+  </div>
+</section>
+
+<section class="section reveal">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_e_tag">Ecosystem</div>
+      <h2 data-i="sec_e_t">The Security Ops ecosystem</h2>
+      <p class="section-sub" data-i="sec_e_s">BTP is the core protocol of a coordinated suite of tools: post-quantum transport, compression codec, browser, and a publishing app — all designed to work together.</p>
+    </div></div>
+    <div class="eco-grid" id="eco-grid"></div>
+  </div>
+</section>
+
+<section class="section reveal" id="start">
+  <div class="container">
+    <div class="section-header"><div class="section-head-left">
+      <div class="section-tag" data-i="sec_qs_tag">Get Started</div>
+      <h2 data-i="sec_qs_t">Run BTP in two minutes</h2>
+      <p class="section-sub" data-i="sec_qs_s">Clone the repository, build with cargo, run the daemon. The reference implementation is Apache-2.0. The protocol spec is CC-BY 4.0. "BTP" is a registered trademark — see TRADEMARK.md.</p>
+    </div></div>
+    <div class="qs-grid">
+      <div class="qs-block">
+        <h4 data-i="qs1_h">01 · Installation</h4>
+        <h3 data-i="qs1_t">Build from source</h3>
+        <p data-i="qs1_p">Clone the repository and build with cargo. Rust 1.75+ required.</p>
+<div class="code-block"><span class="cm"># Clone the repository</span>
+git clone https://git.securityops.co/cristiancmoises/btp.git
+<span class="kw">cd</span> btp
+
+<span class="cm"># Build everything</span>
+cargo build --release
+
+<span class="cm"># Run tests (should be 50/50)</span>
+cargo test --workspace
+
+<span class="cm"># Optional: install binaries</span>
+cargo install --path crates/btpd
+cargo install --path crates/btpctl
+cargo install --path crates/btpview</div>
+      </div>
+      <div class="qs-block">
+        <h4 data-i="qs2_h">02 · First Request</h4>
+        <h3 data-i="qs2_t">Serve and fetch a document</h3>
+        <p data-i="qs2_p">Generate a key, sign a document, start the daemon, and fetch it with the CLI client.</p>
+<div class="code-block"><span class="cm"># Generate ML-DSA-87 origin key</span>
+btpctl genkey --out origin.key
+
+<span class="cm"># Sign a document</span>
+btpctl doc create hello.txt \
+  --key origin.key --out hello.btp
+
+<span class="cm"># Start daemon (listen + docs dir)</span>
+btpd --listen 0.0.0.0:4444 \
+     --docs ./docs --kt-log ./kt &amp;
+
+<span class="cm"># Fetch from another terminal</span>
+btpctl fetch btp://localhost:4444/hello.btp
+
+<span class="cm"># Render in terminal viewer</span>
+btpview btp://localhost:4444/hello.btp</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <h3>BTP</h3>
+        <p data-i="footer_brand">Berkeley Transport Protocol — the post-quantum web. Designed and maintained by Cristian Cezar Moisés. Part of the Security Ops ecosystem.</p>
+        <div class="footer-slogan">In Code We Trust.</div>
+      </div>
+      <div class="footer-col">
+        <h4 data-i="f_btp">BTP</h4>
+        <a href="https://git.securityops.co/cristiancmoises/btp" data-i="f_repo">Repository</a>
+        <a href="#docs" data-i="f_docs">Documentation</a>
+        <a href="#tests" data-i="f_tests">Tests</a>
+        <a href="#roadmap" data-i="f_road">Roadmap</a>
+      </div>
+      <div class="footer-col">
+        <h4 data-i="f_eco">Ecosystem</h4>
+        <a href="https://securityops.co">securityops.co</a>
+        <a href="https://git.securityops.co/cristiancmoises/btp-app">BTP App</a>
+        <a href="https://git.securityops.co/cristiancmoises/evelin">Evelin transport</a>
+        <a href="https://git.securityops.co/cristiancmoises/zupt">Zupt codec</a>
+        <a href="https://btp-gw.securityops.co/">Browser gateway</a>
+      </div>
+      <div class="footer-col">
+        <h4 data-i="f_contact">Contact</h4>
+        <a href="mailto:sac@securityops.co">sac@securityops.co</a>
+        <a href="mailto:sac@securityops.co">Security disclosures</a>
+        <a href="https://www.linkedin.com/in/cristiancmoises/">LinkedIn @cristiancmoises</a>
+        <a href="https://www.youtube.com/@securityops">YouTube @securityops</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>BTP · Berkeley Transport Protocol · 2026 · Apache-2.0 (impl) / CC-BY 4.0 (spec) · "BTP" is a registered trademark of Security Ops</span>
+      <span><span class="acc-link">In Code We Trust.</span> · Cristian Cezar Moisés · sac@securityops.co · Caxias do Sul, Brazil</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   BTP OFFICIAL SITE — INTERACTIVE LOGIC
+   English (official) + 11 translations
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── LANGUAGES ─── */
+const LANGS=[
+  {code:'en',name:'English (Official)',native:'English',rtl:false},
+  {code:'pt',name:'Portuguese',native:'Português',rtl:false},
+  {code:'es',name:'Spanish',native:'Español',rtl:false},
+  {code:'fr',name:'French',native:'Français',rtl:false},
+  {code:'de',name:'German',native:'Deutsch',rtl:false},
+  {code:'it',name:'Italian',native:'Italiano',rtl:false},
+  {code:'ru',name:'Russian',native:'Русский',rtl:false},
+  {code:'zh',name:'Chinese',native:'中文',rtl:false},
+  {code:'ja',name:'Japanese',native:'日本語',rtl:false},
+  {code:'ko',name:'Korean',native:'한국어',rtl:false},
+  {code:'ar',name:'Arabic',native:'العربية',rtl:true},
+  {code:'ka',name:'Georgian',native:'ქართული',rtl:false},
+];
+
+/* ─── I18N (UI-focused translations) ─── */
+const I18N={
+en:{nav_compare:"Comparison",nav_security:"Security",nav_docs:"Docs",nav_tests:"Tests",nav_roadmap:"Roadmap",nav_start:"Get Started",header_status:"BTP v0.6 · LIVE",hero_eyebrow:"Official Site · Security Report · 2026",hero_t1:"The most secure",hero_t2:"web protocol",hero_t3:"is",hero_lead:"Berkeley Transport Protocol is the first application protocol designed with post-quantum cryptography as a normative property — not optional, not retrofit, not negotiable. Built to replace HTTPS for a threat model that includes quantum adversaries, mass surveillance, and compromised certificate authorities.",hero_meta_prod:"Live: securityops.co",btn_docs:"Read Documentation",btn_start:"Get Started",score_label:"Security Score",dim_pq:"PQ Crypto",dim_priv:"Privacy",dim_integ:"Integrity",dim_auth:"Authorization",dim_ident:"Identity",stat_tests:"Tests Passing",stat_sprints:"Sprints Complete",stat_unsafe:"Unsafe Rust Blocks",stat_pq:"Post-Quantum Native",sec_cmp_tag:"Protocol Comparison",sec_cmp_t:"BTP vs the modern web stack",sec_cmp_s:"Evaluation across seven critical dimensions against the protocols that actually carry today's internet: HTTPS, HTTP/3, gRPC, and WebSocket Secure.",sec_why_tag:"Security Analysis",sec_why_t1:"Why",sec_why_t2:"is the most secure",sec_why_text:"Security in BTP is not configuration — it is a property of the protocol. Normative ML-DSA-87, the absence of privileged JavaScript for cryptography, content addressing via BLAKE3-256, and mandatory key transparency eliminate entire classes of attacks that HTTPS, HTTP/3, gRPC, and WebSocket carry by inheritance.",sec_why_stat:"Attacks blocked<br>by design",sec_pil_tag:"10 Security Pillars",sec_pil_t:"What makes BTP immune by construction",sec_thr_tag:"Attack Resistance",sec_thr_t:"Threat matrix by protocol",sec_thr_s:"Each row is a real and well-documented attack class. Columns show whether each protocol resists by design, is partially mitigated, or remains structurally vulnerable.",sec_rad_tag:"Multidimensional Analysis",sec_rad_t:"Comparative radar",sec_rad_s:"Seven dimensions in a single visualization. BTP occupies the largest polygon in every critical security dimension.",sec_surf_tag:"Attack Surface",sec_surf_t:"Smaller surface, safer protocol",sec_surf_s:"Attack surface index based on exposed vectors.",sec_docs_tag:"Technical Documentation",sec_docs_t:"BTP v0.6 — Architecture & Specification",sec_docs_s:"Reference documentation for the production release. Sprints 1–6 complete with every component verified end-to-end.",toc_t:"Contents",toc_arch:"Architecture",toc_comp:"Core Components",toc_frame:"Wire Format",toc_crypto:"Cryptography",toc_doc:"Document Format",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Normative Requirements",sec_t_tag:"Tests & Verification",sec_t_t:"Continuous verification",sec_t_s:"Every sprint maintains the invariant of all tests passing with zero clippy warnings.",sec_r_tag:"Roadmap",sec_r_t:"Where BTP is going",sec_r_s:"Sprint timeline with clear deliverables.",sec_e_tag:"Ecosystem",sec_e_t:"The Security Ops ecosystem",sec_e_s:"BTP is the core protocol of a coordinated suite of tools.",sec_qs_tag:"Get Started",sec_qs_t:"Run BTP in two minutes",sec_qs_s:"Clone the repository, build with cargo, run the daemon.",qs1_h:"01 · Installation",qs1_t:"Build from source",qs1_p:"Clone the repository and build with cargo. Rust 1.75+ required.",qs2_h:"02 · First Request",qs2_t:"Serve and fetch a document",qs2_p:"Generate a key, sign a document, start the daemon, and fetch it with the CLI client.",footer_brand:"Berkeley Transport Protocol — the post-quantum web. Designed and maintained by Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Repository",f_docs:"Documentation",f_tests:"Tests",f_road:"Roadmap",f_eco:"Ecosystem",f_contact:"Contact"},
+pt:{nav_compare:"Comparativo",nav_security:"Segurança",nav_docs:"Docs",nav_tests:"Testes",nav_roadmap:"Roadmap",nav_start:"Começar",header_status:"BTP v0.6 · ATIVO",hero_eyebrow:"Site Oficial · Relatório de Segurança · 2026",hero_t1:"O protocolo web",hero_t2:"mais seguro",hero_t3:"é o",hero_lead:"Berkeley Transport Protocol é o primeiro protocolo de aplicação desenhado com criptografia pós-quântica como propriedade normativa — não opcional, não retrofit, não negociável. Construído para substituir HTTPS num modelo de ameaças que inclui adversários quânticos, vigilância em massa e CAs comprometidas.",hero_meta_prod:"Ativo: securityops.co",btn_docs:"Ler Documentação",btn_start:"Começar",score_label:"Score de Segurança",dim_pq:"Cripto PQ",dim_priv:"Privacidade",dim_integ:"Integridade",dim_auth:"Autorização",dim_ident:"Identidade",stat_tests:"Testes Aprovados",stat_sprints:"Sprints Completos",stat_unsafe:"Blocos Rust Unsafe",stat_pq:"Pós-Quântico Nativo",sec_cmp_tag:"Comparativo de Protocolos",sec_cmp_t:"BTP vs a stack web moderna",sec_cmp_s:"Avaliação em sete dimensões críticas contra os protocolos que realmente carregam a internet hoje: HTTPS, HTTP/3, gRPC e WebSocket Secure.",sec_why_tag:"Análise de Segurança",sec_why_t1:"Por que o",sec_why_t2:"é o mais seguro",sec_why_text:"Segurança no BTP não é configuração — é propriedade do protocolo. ML-DSA-87 normativo, ausência de JavaScript privilegiado para criptografia, content-addressing via BLAKE3-256 e key transparency obrigatória eliminam classes inteiras de ataques que HTTPS, HTTP/3, gRPC e WebSocket carregam por herança.",sec_why_stat:"Ataques bloqueados<br>por design",sec_pil_tag:"10 Pilares de Segurança",sec_pil_t:"O que torna o BTP imune por construção",sec_thr_tag:"Resistência a Ataques",sec_thr_t:"Matriz de ameaças por protocolo",sec_thr_s:"Cada linha é uma classe de ataque real e documentada. As colunas mostram se cada protocolo resiste por design, está parcialmente mitigado, ou permanece estruturalmente vulnerável.",sec_rad_tag:"Análise Multidimensional",sec_rad_t:"Radar comparativo",sec_rad_s:"Sete dimensões em uma única visualização. O BTP ocupa o maior polígono em todas as dimensões críticas de segurança.",sec_surf_tag:"Superfície de Ataque",sec_surf_t:"Menor superfície, protocolo mais seguro",sec_surf_s:"Índice de superfície de ataque baseado em vetores expostos.",sec_docs_tag:"Documentação Técnica",sec_docs_t:"BTP v0.6 — Arquitetura e Especificação",sec_docs_s:"Documentação de referência da versão de produção. Sprints 1–6 completos com cada componente verificado ponta a ponta.",toc_t:"Conteúdo",toc_arch:"Arquitetura",toc_comp:"Componentes Core",toc_frame:"Formato Wire",toc_crypto:"Criptografia",toc_doc:"Formato de Documento",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Requisitos Normativos",sec_t_tag:"Testes e Verificação",sec_t_t:"Verificação contínua",sec_t_s:"Cada sprint mantém o invariante de todos os testes passando com zero warnings de clippy.",sec_r_tag:"Roadmap",sec_r_t:"Para onde o BTP está indo",sec_r_s:"Timeline de sprints com entregas claras.",sec_e_tag:"Ecossistema",sec_e_t:"O ecossistema Security Ops",sec_e_s:"BTP é o protocolo central de uma suíte coordenada de ferramentas.",sec_qs_tag:"Começar",sec_qs_t:"Execute BTP em dois minutos",sec_qs_s:"Clone o repositório, compile com cargo, execute o daemon.",qs1_h:"01 · Instalação",qs1_t:"Compilar do código-fonte",qs1_p:"Clone o repositório e compile com cargo. Rust 1.75+ requerido.",qs2_h:"02 · Primeira Requisição",qs2_t:"Servir e buscar um documento",qs2_p:"Gere uma chave, assine um documento, inicie o daemon, busque com o cliente CLI.",footer_brand:"Berkeley Transport Protocol — a web pós-quântica. Desenhado e mantido por Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Repositório",f_docs:"Documentação",f_tests:"Testes",f_road:"Roadmap",f_eco:"Ecossistema",f_contact:"Contato"},
+es:{nav_compare:"Comparación",nav_security:"Seguridad",nav_docs:"Docs",nav_tests:"Pruebas",nav_roadmap:"Hoja de Ruta",nav_start:"Empezar",header_status:"BTP v0.6 · EN VIVO",hero_eyebrow:"Sitio Oficial · Informe de Seguridad · 2026",hero_t1:"El protocolo web",hero_t2:"más seguro",hero_t3:"es",hero_lead:"Berkeley Transport Protocol es el primer protocolo de aplicación diseñado con criptografía postcuántica como propiedad normativa — no opcional, no retrofit, no negociable. Construido para reemplazar HTTPS en un modelo de amenazas que incluye adversarios cuánticos, vigilancia masiva y CAs comprometidas.",hero_meta_prod:"En vivo: securityops.co",btn_docs:"Leer Documentación",btn_start:"Empezar",score_label:"Puntuación de Seguridad",dim_pq:"Cripto PQ",dim_priv:"Privacidad",dim_integ:"Integridad",dim_auth:"Autorización",dim_ident:"Identidad",stat_tests:"Pruebas Aprobadas",stat_sprints:"Sprints Completos",stat_unsafe:"Bloques Rust Unsafe",stat_pq:"Postcuántico Nativo",sec_cmp_tag:"Comparación de Protocolos",sec_cmp_t:"BTP vs el stack web moderno",sec_cmp_s:"Evaluación en siete dimensiones críticas contra los protocolos que realmente sostienen el internet hoy.",sec_why_tag:"Análisis de Seguridad",sec_why_t1:"Por qué",sec_why_t2:"es el más seguro",sec_why_text:"La seguridad en BTP no es configuración — es una propiedad del protocolo. ML-DSA-87 normativo, ausencia de JavaScript privilegiado para criptografía, content-addressing vía BLAKE3-256 y key transparency obligatoria eliminan clases enteras de ataques.",sec_why_stat:"Ataques bloqueados<br>por diseño",sec_pil_tag:"10 Pilares de Seguridad",sec_pil_t:"Lo que hace al BTP inmune por construcción",sec_thr_tag:"Resistencia a Ataques",sec_thr_t:"Matriz de amenazas por protocolo",sec_thr_s:"Cada fila es una clase de ataque real y documentada.",sec_rad_tag:"Análisis Multidimensional",sec_rad_t:"Radar comparativo",sec_rad_s:"Siete dimensiones en una sola visualización.",sec_surf_tag:"Superficie de Ataque",sec_surf_t:"Menor superficie, protocolo más seguro",sec_surf_s:"Índice de superficie de ataque basado en vectores expuestos.",sec_docs_tag:"Documentación Técnica",sec_docs_t:"BTP v1.0 — Arquitectura y Especificación",sec_docs_s:"Documentación de referencia de la versión en producción. Sprints 1–6 completos.",toc_t:"Contenido",toc_arch:"Arquitectura",toc_comp:"Componentes Core",toc_frame:"Formato Wire",toc_crypto:"Criptografía",toc_doc:"Formato de Documento",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Requisitos Normativos",sec_t_tag:"Pruebas y Verificación",sec_t_t:"Verificación continua",sec_t_s:"Cada sprint mantiene el invariante de todas las pruebas pasando.",sec_r_tag:"Hoja de Ruta",sec_r_t:"Hacia dónde va BTP",sec_r_s:"Timeline de sprints con entregables claros.",sec_e_tag:"Ecosistema",sec_e_t:"El ecosistema Security Ops",sec_e_s:"BTP es el protocolo central de una suite coordinada.",sec_qs_tag:"Empezar",sec_qs_t:"Ejecuta BTP en dos minutos",sec_qs_s:"Clona el repositorio, compila con cargo, ejecuta el daemon.",qs1_h:"01 · Instalación",qs1_t:"Compilar desde fuente",qs1_p:"Clona el repositorio y compila con cargo. Rust 1.75+ requerido.",qs2_h:"02 · Primera Petición",qs2_t:"Servir y obtener un documento",qs2_p:"Genera una clave, firma un documento, inicia el daemon, obténlo con el CLI.",footer_brand:"Berkeley Transport Protocol — la web postcuántica. Diseñado y mantenido por Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Repositorio",f_docs:"Documentación",f_tests:"Pruebas",f_road:"Hoja de Ruta",f_eco:"Ecosistema",f_contact:"Contacto"},
+fr:{nav_compare:"Comparaison",nav_security:"Sécurité",nav_docs:"Docs",nav_tests:"Tests",nav_roadmap:"Feuille de Route",nav_start:"Démarrer",header_status:"BTP v0.6 · EN LIGNE",hero_eyebrow:"Site Officiel · Rapport de Sécurité · 2026",hero_t1:"Le protocole web",hero_t2:"le plus sécurisé",hero_t3:"est",hero_lead:"Berkeley Transport Protocol est le premier protocole applicatif conçu avec la cryptographie post-quantique comme propriété normative — non optionnelle, non rétrofittée, non négociable. Conçu pour remplacer HTTPS dans un modèle de menaces incluant les adversaires quantiques, la surveillance de masse et les autorités de certification compromises.",hero_meta_prod:"En ligne : securityops.co",btn_docs:"Lire la Documentation",btn_start:"Démarrer",score_label:"Score de Sécurité",dim_pq:"Crypto PQ",dim_priv:"Confidentialité",dim_integ:"Intégrité",dim_auth:"Autorisation",dim_ident:"Identité",stat_tests:"Tests Réussis",stat_sprints:"Sprints Complétés",stat_unsafe:"Blocs Rust Unsafe",stat_pq:"Post-Quantique Natif",sec_cmp_tag:"Comparaison des Protocoles",sec_cmp_t:"BTP face à la stack web moderne",sec_cmp_s:"Évaluation sur sept dimensions critiques face aux protocoles qui portent l'internet aujourd'hui.",sec_why_tag:"Analyse de Sécurité",sec_why_t1:"Pourquoi",sec_why_t2:"est le plus sécurisé",sec_why_text:"La sécurité dans BTP n'est pas une configuration — c'est une propriété du protocole. ML-DSA-87 normatif, absence de JavaScript privilégié pour la cryptographie, adressage par contenu via BLAKE3-256 et key transparency obligatoire éliminent des classes entières d'attaques.",sec_why_stat:"Attaques bloquées<br>par conception",sec_pil_tag:"10 Piliers de Sécurité",sec_pil_t:"Ce qui rend BTP immunisé par construction",sec_thr_tag:"Résistance aux Attaques",sec_thr_t:"Matrice de menaces par protocole",sec_thr_s:"Chaque ligne est une classe d'attaque réelle et documentée.",sec_rad_tag:"Analyse Multidimensionnelle",sec_rad_t:"Radar comparatif",sec_rad_s:"Sept dimensions dans une seule visualisation.",sec_surf_tag:"Surface d'Attaque",sec_surf_t:"Surface plus petite, protocole plus sûr",sec_surf_s:"Indice de surface d'attaque basé sur les vecteurs exposés.",sec_docs_tag:"Documentation Technique",sec_docs_t:"BTP v0.6 — Architecture et Spécification",sec_docs_s:"Documentation de référence de la version en production. Sprints 1–6 complets.",toc_t:"Sommaire",toc_arch:"Architecture",toc_comp:"Composants Core",toc_frame:"Format Wire",toc_crypto:"Cryptographie",toc_doc:"Format de Document",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Exigences Normatives",sec_t_tag:"Tests et Vérification",sec_t_t:"Vérification continue",sec_t_s:"Chaque sprint maintient l'invariant de tous les tests passant.",sec_r_tag:"Feuille de Route",sec_r_t:"Vers où va BTP",sec_r_s:"Timeline de sprints avec livrables clairs.",sec_e_tag:"Écosystème",sec_e_t:"L'écosystème Security Ops",sec_e_s:"BTP est le protocole central d'une suite coordonnée.",sec_qs_tag:"Démarrer",sec_qs_t:"Lancez BTP en deux minutes",sec_qs_s:"Clonez le dépôt, compilez avec cargo, lancez le daemon.",qs1_h:"01 · Installation",qs1_t:"Compiler depuis la source",qs1_p:"Clonez et compilez avec cargo. Rust 1.75+ requis.",qs2_h:"02 · Première Requête",qs2_t:"Servir et récupérer un document",qs2_p:"Générez une clé, signez, lancez le daemon, récupérez avec le CLI.",footer_brand:"Berkeley Transport Protocol — le web post-quantique. Conçu et maintenu par Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Dépôt",f_docs:"Documentation",f_tests:"Tests",f_road:"Feuille de Route",f_eco:"Écosystème",f_contact:"Contact"},
+de:{nav_compare:"Vergleich",nav_security:"Sicherheit",nav_docs:"Docs",nav_tests:"Tests",nav_roadmap:"Roadmap",nav_start:"Loslegen",header_status:"BTP v0.6 · LIVE",hero_eyebrow:"Offizielle Seite · Sicherheitsbericht · 2026",hero_t1:"Das sicherste",hero_t2:"Web-Protokoll",hero_t3:"ist",hero_lead:"Berkeley Transport Protocol ist das erste Anwendungsprotokoll mit Post-Quanten-Kryptografie als normativer Eigenschaft — nicht optional, nicht nachgerüstet, nicht verhandelbar. Konzipiert als HTTPS-Ersatz für ein Bedrohungsmodell mit Quantenangreifern, Massenüberwachung und kompromittierten Zertifizierungsstellen.",hero_meta_prod:"Live: securityops.co",btn_docs:"Dokumentation lesen",btn_start:"Loslegen",score_label:"Sicherheits-Score",dim_pq:"PQ-Krypto",dim_priv:"Datenschutz",dim_integ:"Integrität",dim_auth:"Autorisierung",dim_ident:"Identität",stat_tests:"Tests bestanden",stat_sprints:"Sprints abgeschlossen",stat_unsafe:"Unsafe Rust-Blöcke",stat_pq:"Post-Quanten nativ",sec_cmp_tag:"Protokoll-Vergleich",sec_cmp_t:"BTP gegen den modernen Web-Stack",sec_cmp_s:"Bewertung über sieben kritische Dimensionen gegen die Protokolle, die das heutige Internet tatsächlich tragen.",sec_why_tag:"Sicherheitsanalyse",sec_why_t1:"Warum",sec_why_t2:"am sichersten ist",sec_why_text:"Sicherheit in BTP ist keine Konfiguration — sie ist eine Eigenschaft des Protokolls. Normatives ML-DSA-87, fehlendes privilegiertes JavaScript für Kryptografie, Content-Addressing via BLAKE3-256 und obligatorische Key Transparency eliminieren ganze Angriffsklassen.",sec_why_stat:"Angriffe blockiert<br>by design",sec_pil_tag:"10 Sicherheits-Säulen",sec_pil_t:"Was BTP konstruktiv immun macht",sec_thr_tag:"Angriffs-Resistenz",sec_thr_t:"Bedrohungsmatrix nach Protokoll",sec_thr_s:"Jede Zeile ist eine reale, dokumentierte Angriffsklasse.",sec_rad_tag:"Multidimensionale Analyse",sec_rad_t:"Vergleichsradar",sec_rad_s:"Sieben Dimensionen in einer Visualisierung.",sec_surf_tag:"Angriffsfläche",sec_surf_t:"Kleinere Fläche, sichereres Protokoll",sec_surf_s:"Angriffsflächen-Index basierend auf exponierten Vektoren.",sec_docs_tag:"Technische Dokumentation",sec_docs_t:"BTP v1.0 — Architektur und Spezifikation",sec_docs_s:"Referenzdokumentation für die Produktionsversion. Sprints 1–6 vollständig.",toc_t:"Inhalt",toc_arch:"Architektur",toc_comp:"Kern-Komponenten",toc_frame:"Wire-Format",toc_crypto:"Kryptografie",toc_doc:"Dokumentformat",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Normative Anforderungen",sec_t_tag:"Tests und Verifikation",sec_t_t:"Kontinuierliche Verifikation",sec_t_s:"Jeder Sprint hält alle Tests mit null Clippy-Warnungen.",sec_r_tag:"Roadmap",sec_r_t:"Wohin BTP geht",sec_r_s:"Sprint-Timeline mit klaren Deliverables.",sec_e_tag:"Ökosystem",sec_e_t:"Das Security-Ops-Ökosystem",sec_e_s:"BTP ist das Kernprotokoll einer koordinierten Suite.",sec_qs_tag:"Loslegen",sec_qs_t:"BTP in zwei Minuten starten",sec_qs_s:"Repo klonen, mit Cargo bauen, Daemon starten.",qs1_h:"01 · Installation",qs1_t:"Aus dem Quellcode bauen",qs1_p:"Repo klonen und mit Cargo bauen. Rust 1.75+ erforderlich.",qs2_h:"02 · Erste Anfrage",qs2_t:"Dokument servieren und abrufen",qs2_p:"Schlüssel generieren, Dokument signieren, Daemon starten, mit CLI abrufen.",footer_brand:"Berkeley Transport Protocol — das Post-Quanten-Web. Designt und gepflegt von Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Repository",f_docs:"Dokumentation",f_tests:"Tests",f_road:"Roadmap",f_eco:"Ökosystem",f_contact:"Kontakt"},
+it:{nav_compare:"Confronto",nav_security:"Sicurezza",nav_docs:"Docs",nav_tests:"Test",nav_roadmap:"Roadmap",nav_start:"Inizia",header_status:"BTP v0.6 · LIVE",hero_eyebrow:"Sito Ufficiale · Report Sicurezza · 2026",hero_t1:"Il protocollo web",hero_t2:"più sicuro",hero_t3:"è",hero_lead:"Berkeley Transport Protocol è il primo protocollo applicativo progettato con crittografia post-quantistica come proprietà normativa — non opzionale, non retrofit, non negoziabile. Costruito per sostituire HTTPS in un modello di minacce che include avversari quantistici, sorveglianza di massa e CA compromesse.",hero_meta_prod:"Live: securityops.co",btn_docs:"Leggi Documentazione",btn_start:"Inizia",score_label:"Score di Sicurezza",dim_pq:"Crypto PQ",dim_priv:"Privacy",dim_integ:"Integrità",dim_auth:"Autorizzazione",dim_ident:"Identità",stat_tests:"Test Superati",stat_sprints:"Sprint Completati",stat_unsafe:"Blocchi Rust Unsafe",stat_pq:"Post-Quantistico Nativo",sec_cmp_tag:"Confronto Protocolli",sec_cmp_t:"BTP vs lo stack web moderno",sec_cmp_s:"Valutazione su sette dimensioni critiche contro i protocolli che reggono internet oggi.",sec_why_tag:"Analisi di Sicurezza",sec_why_t1:"Perché",sec_why_t2:"è il più sicuro",sec_why_text:"La sicurezza in BTP non è configurazione — è una proprietà del protocollo. ML-DSA-87 normativo, assenza di JavaScript privilegiato per la crittografia, content-addressing via BLAKE3-256 e key transparency obbligatoria eliminano intere classi di attacchi.",sec_why_stat:"Attacchi bloccati<br>by design",sec_pil_tag:"10 Pilastri di Sicurezza",sec_pil_t:"Cosa rende BTP immune per costruzione",sec_thr_tag:"Resistenza agli Attacchi",sec_thr_t:"Matrice di minacce per protocollo",sec_thr_s:"Ogni riga è una classe di attacco reale e documentata.",sec_rad_tag:"Analisi Multidimensionale",sec_rad_t:"Radar comparativo",sec_rad_s:"Sette dimensioni in un'unica visualizzazione.",sec_surf_tag:"Superficie di Attacco",sec_surf_t:"Superficie minore, protocollo più sicuro",sec_surf_s:"Indice di superficie basato sui vettori esposti.",sec_docs_tag:"Documentazione Tecnica",sec_docs_t:"BTP v1.0 — Architettura e Specifica",sec_docs_s:"Documentazione di riferimento della release di produzione. Sprint 1–6 completi.",toc_t:"Contenuto",toc_arch:"Architettura",toc_comp:"Componenti Core",toc_frame:"Formato Wire",toc_crypto:"Crittografia",toc_doc:"Formato Documento",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Requisiti Normativi",sec_t_tag:"Test e Verifica",sec_t_t:"Verifica continua",sec_t_s:"Ogni sprint mantiene tutti i test passanti.",sec_r_tag:"Roadmap",sec_r_t:"Dove sta andando BTP",sec_r_s:"Timeline degli sprint con deliverable chiari.",sec_e_tag:"Ecosistema",sec_e_t:"L'ecosistema Security Ops",sec_e_s:"BTP è il protocollo core di una suite coordinata.",sec_qs_tag:"Inizia",sec_qs_t:"Esegui BTP in due minuti",sec_qs_s:"Clona il repo, compila con cargo, avvia il daemon.",qs1_h:"01 · Installazione",qs1_t:"Compila dai sorgenti",qs1_p:"Clona e compila con cargo. Rust 1.75+ richiesto.",qs2_h:"02 · Prima Richiesta",qs2_t:"Servire e recuperare un documento",qs2_p:"Genera chiave, firma documento, avvia daemon, recupera con CLI.",footer_brand:"Berkeley Transport Protocol — il web post-quantistico. Progettato e mantenuto da Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Repository",f_docs:"Documentazione",f_tests:"Test",f_road:"Roadmap",f_eco:"Ecosistema",f_contact:"Contatto"},
+ru:{nav_compare:"Сравнение",nav_security:"Безопасность",nav_docs:"Документация",nav_tests:"Тесты",nav_roadmap:"Дорожная карта",nav_start:"Начать",header_status:"BTP v0.6 · В РАБОТЕ",hero_eyebrow:"Официальный сайт · Отчёт по безопасности · 2026",hero_t1:"Самый безопасный",hero_t2:"веб-протокол",hero_t3:"—",hero_lead:"Berkeley Transport Protocol — первый прикладной протокол, спроектированный с постквантовой криптографией как нормативным свойством — не опциональным, не ретрофитным, не подлежащим обсуждению. Создан для замены HTTPS в модели угроз с квантовыми противниками, массовой слежкой и скомпрометированными CA.",hero_meta_prod:"В работе: securityops.co",btn_docs:"Читать документацию",btn_start:"Начать",score_label:"Оценка безопасности",dim_pq:"PQ-крипто",dim_priv:"Приватность",dim_integ:"Целостность",dim_auth:"Авторизация",dim_ident:"Идентичность",stat_tests:"Тестов пройдено",stat_sprints:"Спринтов завершено",stat_unsafe:"Unsafe-блоков Rust",stat_pq:"Постквантовый нативно",sec_cmp_tag:"Сравнение протоколов",sec_cmp_t:"BTP против современного веб-стека",sec_cmp_s:"Оценка по семи критическим измерениям против протоколов, реально несущих сегодняшний интернет.",sec_why_tag:"Анализ безопасности",sec_why_t1:"Почему",sec_why_t2:"самый безопасный",sec_why_text:"Безопасность в BTP — не конфигурация, а свойство протокола. Нормативный ML-DSA-87, отсутствие привилегированного JavaScript для криптографии, контент-адресация через BLAKE3-256 и обязательная key transparency устраняют целые классы атак.",sec_why_stat:"Атак блокировано<br>по дизайну",sec_pil_tag:"10 столпов безопасности",sec_pil_t:"Что делает BTP неуязвимым по построению",sec_thr_tag:"Устойчивость к атакам",sec_thr_t:"Матрица угроз по протоколам",sec_thr_s:"Каждая строка — реальный задокументированный класс атак.",sec_rad_tag:"Многомерный анализ",sec_rad_t:"Сравнительный радар",sec_rad_s:"Семь измерений в одной визуализации.",sec_surf_tag:"Поверхность атаки",sec_surf_t:"Меньше поверхность — безопаснее",sec_surf_s:"Индекс поверхности атаки по открытым векторам.",sec_docs_tag:"Техническая документация",sec_docs_t:"BTP v1.0 — Архитектура и спецификация",sec_docs_s:"Справочная документация продакшен-релиза. Спринты 1–6 завершены.",toc_t:"Содержание",toc_arch:"Архитектура",toc_comp:"Ключевые компоненты",toc_frame:"Wire-формат",toc_crypto:"Криптография",toc_doc:"Формат документа",toc_cap:"Capabilities",toc_kt:"Key Transparency",toc_norm:"Нормативные требования",sec_t_tag:"Тесты и верификация",sec_t_t:"Непрерывная верификация",sec_t_s:"Каждый спринт сохраняет инвариант всех тестов.",sec_r_tag:"Дорожная карта",sec_r_t:"Куда идёт BTP",sec_r_s:"Таймлайн спринтов с чёткими поставками.",sec_e_tag:"Экосистема",sec_e_t:"Экосистема Security Ops",sec_e_s:"BTP — основной протокол скоординированного набора инструментов.",sec_qs_tag:"Начать",sec_qs_t:"Запустите BTP за две минуты",sec_qs_s:"Клонируйте репо, соберите cargo, запустите демон.",qs1_h:"01 · Установка",qs1_t:"Сборка из исходников",qs1_p:"Клонируйте и соберите cargo. Требуется Rust 1.75+.",qs2_h:"02 · Первый запрос",qs2_t:"Раздать и получить документ",qs2_p:"Сгенерируйте ключ, подпишите, запустите демон, получите через CLI.",footer_brand:"Berkeley Transport Protocol — постквантовый веб. Спроектирован и поддерживается Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"Репозиторий",f_docs:"Документация",f_tests:"Тесты",f_road:"Дорожная карта",f_eco:"Экосистема",f_contact:"Контакт"},
+zh:{nav_compare:"对比",nav_security:"安全性",nav_docs:"文档",nav_tests:"测试",nav_roadmap:"路线图",nav_start:"开始",header_status:"BTP v0.6 · 已上线",hero_eyebrow:"官方网站 · 安全报告 · 2026",hero_t1:"最安全的",hero_t2:"网络协议",hero_t3:"是",hero_lead:"Berkeley Transport Protocol 是首个将后量子密码学作为规范性属性来设计的应用层协议——非可选、非改装、不可协商。专为应对包括量子对手、大规模监控和受损证书机构在内的威胁模型而设计,用于取代 HTTPS。",hero_meta_prod:"上线:securityops.co",btn_docs:"阅读文档",btn_start:"开始使用",score_label:"安全评分",dim_pq:"PQ 加密",dim_priv:"隐私",dim_integ:"完整性",dim_auth:"授权",dim_ident:"身份",stat_tests:"测试通过",stat_sprints:"完成的冲刺",stat_unsafe:"Unsafe Rust 块",stat_pq:"原生后量子",sec_cmp_tag:"协议对比",sec_cmp_t:"BTP vs 现代 Web 协议栈",sec_cmp_s:"在七个关键维度上对比当今支撑互联网的协议。",sec_why_tag:"安全分析",sec_why_t1:"为何",sec_why_t2:"最安全",sec_why_text:"BTP 的安全不是配置,而是协议本身的属性。规范的 ML-DSA-87、不允许特权 JavaScript 进行密码学操作、通过 BLAKE3-256 的内容寻址,以及强制性的密钥透明度,消除了 HTTPS、HTTP/3、gRPC 和 WebSocket 因继承而带来的整类攻击。",sec_why_stat:"按设计阻止的<br>攻击数",sec_pil_tag:"10 大安全支柱",sec_pil_t:"BTP 因构造而免疫的根本原因",sec_thr_tag:"攻击抵抗",sec_thr_t:"按协议划分的威胁矩阵",sec_thr_s:"每行是一种真实且已记录的攻击类型。",sec_rad_tag:"多维分析",sec_rad_t:"对比雷达图",sec_rad_s:"七个维度在单一可视化中呈现。",sec_surf_tag:"攻击面",sec_surf_t:"面越小,协议越安全",sec_surf_s:"基于暴露向量的攻击面指数。",sec_docs_tag:"技术文档",sec_docs_t:"BTP v1.0 — 架构与规范",sec_docs_s:"生产版本的参考文档。冲刺 1–6 全部完成。",toc_t:"目录",toc_arch:"架构",toc_comp:"核心组件",toc_frame:"线协议格式",toc_crypto:"密码学",toc_doc:"文档格式",toc_cap:"能力",toc_kt:"密钥透明度",toc_norm:"规范要求",sec_t_tag:"测试与验证",sec_t_t:"持续验证",sec_t_s:"每个冲刺保持所有测试通过。",sec_r_tag:"路线图",sec_r_t:"BTP 的发展方向",sec_r_s:"具有明确交付物的冲刺时间线。",sec_e_tag:"生态系统",sec_e_t:"Security Ops 生态系统",sec_e_s:"BTP 是一套协同工具集的核心协议。",sec_qs_tag:"开始",sec_qs_t:"两分钟运行 BTP",sec_qs_s:"克隆仓库,用 cargo 构建,启动守护进程。",qs1_h:"01 · 安装",qs1_t:"从源码构建",qs1_p:"克隆仓库并用 cargo 构建。需要 Rust 1.75+。",qs2_h:"02 · 首次请求",qs2_t:"提供并获取文档",qs2_p:"生成密钥,签名文档,启动守护进程,用 CLI 获取。",footer_brand:"Berkeley Transport Protocol — 后量子 Web。由 Cristian Cezar Moisés 设计和维护。",f_btp:"BTP",f_repo:"仓库",f_docs:"文档",f_tests:"测试",f_road:"路线图",f_eco:"生态系统",f_contact:"联系"},
+ja:{nav_compare:"比較",nav_security:"セキュリティ",nav_docs:"ドキュメント",nav_tests:"テスト",nav_roadmap:"ロードマップ",nav_start:"はじめる",header_status:"BTP v0.6 · 稼働中",hero_eyebrow:"公式サイト · セキュリティレポート · 2026",hero_t1:"最も安全な",hero_t2:"Webプロトコルは",hero_t3:"",hero_lead:"Berkeley Transport Protocol は、後量子暗号を規範的特性として設計された初のアプリケーション層プロトコルです —— オプションではなく、後付けでもなく、交渉の余地もありません。量子的脅威、大量監視、侵害された認証局を含む脅威モデルにおいて、HTTPS を置き換えるために構築されました。",hero_meta_prod:"稼働中:securityops.co",btn_docs:"ドキュメントを読む",btn_start:"はじめる",score_label:"セキュリティスコア",dim_pq:"PQ暗号",dim_priv:"プライバシー",dim_integ:"完全性",dim_auth:"認可",dim_ident:"アイデンティティ",stat_tests:"テスト合格",stat_sprints:"完了したスプリント",stat_unsafe:"Unsafe Rustブロック",stat_pq:"ネイティブ後量子",sec_cmp_tag:"プロトコル比較",sec_cmp_t:"BTP 対 現代Webスタック",sec_cmp_s:"今日のインターネットを支える主要プロトコルとの7つの重要な次元での評価。",sec_why_tag:"セキュリティ分析",sec_why_t1:"なぜ",sec_why_t2:"が最も安全か",sec_why_text:"BTP におけるセキュリティは設定ではなく、プロトコルの特性です。規範的 ML-DSA-87、暗号化に対する特権 JavaScript の排除、BLAKE3-256 によるコンテンツアドレッシング、必須のキー透明性が、HTTPS、HTTP/3、gRPC、WebSocket が継承的に抱える攻撃のクラスを完全に排除します。",sec_why_stat:"設計により<br>ブロックされる攻撃",sec_pil_tag:"10のセキュリティの柱",sec_pil_t:"BTP を構造的に免疫にする要素",sec_thr_tag:"攻撃耐性",sec_thr_t:"プロトコル別脅威マトリクス",sec_thr_s:"各行は実在し文書化された攻撃クラスです。",sec_rad_tag:"多次元分析",sec_rad_t:"比較レーダー",sec_rad_s:"7次元を1つの可視化で表現。",sec_surf_tag:"攻撃面",sec_surf_t:"より小さい攻撃面、より安全なプロトコル",sec_surf_s:"露出ベクトルに基づく攻撃面指数。",sec_docs_tag:"技術文書",sec_docs_t:"BTP v1.0 — アーキテクチャと仕様",sec_docs_s:"プロダクションリリースのリファレンス文書。スプリント1–6完了。",toc_t:"目次",toc_arch:"アーキテクチャ",toc_comp:"コアコンポーネント",toc_frame:"ワイヤーフォーマット",toc_crypto:"暗号",toc_doc:"ドキュメント形式",toc_cap:"ケイパビリティ",toc_kt:"キー透明性",toc_norm:"規範的要件",sec_t_tag:"テストと検証",sec_t_t:"継続的検証",sec_t_s:"各スプリントですべてのテストが合格。",sec_r_tag:"ロードマップ",sec_r_t:"BTP の進む方向",sec_r_s:"明確な成果物を持つスプリントタイムライン。",sec_e_tag:"エコシステム",sec_e_t:"Security Ops エコシステム",sec_e_s:"BTP は協調的なツール群の中核プロトコルです。",sec_qs_tag:"はじめる",sec_qs_t:"BTP を2分で起動",sec_qs_s:"リポジトリをクローン、cargo でビルド、デーモンを実行。",qs1_h:"01 · インストール",qs1_t:"ソースからビルド",qs1_p:"リポジトリをクローンし cargo でビルド。Rust 1.75+ 必須。",qs2_h:"02 · 最初のリクエスト",qs2_t:"ドキュメントの配信と取得",qs2_p:"鍵を生成、ドキュメントに署名、デーモンを起動、CLI で取得。",footer_brand:"Berkeley Transport Protocol — 後量子 Web。Cristian Cezar Moisés が設計・維持。",f_btp:"BTP",f_repo:"リポジトリ",f_docs:"ドキュメント",f_tests:"テスト",f_road:"ロードマップ",f_eco:"エコシステム",f_contact:"連絡先"},
+ko:{nav_compare:"비교",nav_security:"보안",nav_docs:"문서",nav_tests:"테스트",nav_roadmap:"로드맵",nav_start:"시작하기",header_status:"BTP v0.6 · 가동 중",hero_eyebrow:"공식 사이트 · 보안 보고서 · 2026",hero_t1:"가장 안전한",hero_t2:"웹 프로토콜은",hero_t3:"",hero_lead:"Berkeley Transport Protocol은 양자내성 암호를 규범적 속성으로 설계한 최초의 애플리케이션 프로토콜입니다 — 선택사항도, 사후 추가도, 협상 대상도 아닙니다. 양자 적대자, 대규모 감시, 침해된 인증 기관을 포함하는 위협 모델에서 HTTPS를 대체하기 위해 만들어졌습니다.",hero_meta_prod:"가동 중: securityops.co",btn_docs:"문서 읽기",btn_start:"시작하기",score_label:"보안 점수",dim_pq:"PQ 암호",dim_priv:"프라이버시",dim_integ:"무결성",dim_auth:"권한 부여",dim_ident:"신원",stat_tests:"테스트 통과",stat_sprints:"완료된 스프린트",stat_unsafe:"Unsafe Rust 블록",stat_pq:"네이티브 양자내성",sec_cmp_tag:"프로토콜 비교",sec_cmp_t:"BTP vs 현대 웹 스택",sec_cmp_s:"오늘날 인터넷을 지탱하는 프로토콜에 대한 7가지 중요한 차원에서의 평가.",sec_why_tag:"보안 분석",sec_why_t1:"왜",sec_why_t2:"가 가장 안전한가",sec_why_text:"BTP의 보안은 설정이 아니라 프로토콜의 속성입니다. 규범적 ML-DSA-87, 암호화를 위한 특권 JavaScript의 부재, BLAKE3-256을 통한 콘텐츠 주소 지정, 필수 키 투명성은 HTTPS, HTTP/3, gRPC, WebSocket이 상속받는 전체 공격 클래스를 제거합니다.",sec_why_stat:"설계에 의해<br>차단된 공격",sec_pil_tag:"10가지 보안 기둥",sec_pil_t:"BTP를 구조적으로 면역시키는 요소",sec_thr_tag:"공격 저항",sec_thr_t:"프로토콜별 위협 매트릭스",sec_thr_s:"각 행은 실제로 문서화된 공격 클래스입니다.",sec_rad_tag:"다차원 분석",sec_rad_t:"비교 레이더",sec_rad_s:"단일 시각화의 7가지 차원.",sec_surf_tag:"공격 표면",sec_surf_t:"더 작은 표면, 더 안전한 프로토콜",sec_surf_s:"노출된 벡터에 기반한 공격 표면 지수.",sec_docs_tag:"기술 문서",sec_docs_t:"BTP v1.0 — 아키텍처 및 사양",sec_docs_s:"프로덕션 릴리스의 참조 문서. 스프린트 1–6 완료.",toc_t:"목차",toc_arch:"아키텍처",toc_comp:"핵심 구성 요소",toc_frame:"와이어 형식",toc_crypto:"암호",toc_doc:"문서 형식",toc_cap:"능력",toc_kt:"키 투명성",toc_norm:"규범적 요구사항",sec_t_tag:"테스트 및 검증",sec_t_t:"지속적 검증",sec_t_s:"모든 스프린트에서 모든 테스트 통과.",sec_r_tag:"로드맵",sec_r_t:"BTP의 방향",sec_r_s:"명확한 산출물이 있는 스프린트 타임라인.",sec_e_tag:"생태계",sec_e_t:"Security Ops 생태계",sec_e_s:"BTP는 조정된 도구 모음의 핵심 프로토콜입니다.",sec_qs_tag:"시작하기",sec_qs_t:"2분 안에 BTP 실행",sec_qs_s:"저장소를 복제하고, cargo로 빌드하고, 데몬을 실행하세요.",qs1_h:"01 · 설치",qs1_t:"소스에서 빌드",qs1_p:"저장소를 복제하고 cargo로 빌드. Rust 1.75+ 필요.",qs2_h:"02 · 첫 요청",qs2_t:"문서 제공 및 가져오기",qs2_p:"키 생성, 문서 서명, 데몬 시작, CLI로 가져오기.",footer_brand:"Berkeley Transport Protocol — 양자내성 웹. Cristian Cezar Moisés가 설계 및 유지 관리.",f_btp:"BTP",f_repo:"저장소",f_docs:"문서",f_tests:"테스트",f_road:"로드맵",f_eco:"생태계",f_contact:"연락처"},
+ar:{nav_compare:"المقارنة",nav_security:"الأمان",nav_docs:"التوثيق",nav_tests:"الاختبارات",nav_roadmap:"خارطة الطريق",nav_start:"ابدأ",header_status:"BTP v1.0 · يعمل",hero_eyebrow:"الموقع الرسمي · تقرير الأمان · 2026",hero_t1:"البروتوكول الأكثر أمانًا",hero_t2:"للويب",hero_t3:"هو",hero_lead:"Berkeley Transport Protocol هو أول بروتوكول تطبيقي مصمم بالتشفير ما بعد الكمي كخاصية معيارية — ليس اختياريًا، ولا مُحدّثًا لاحقًا، ولا قابلًا للتفاوض. بُني ليحل محل HTTPS في نموذج تهديد يشمل خصومًا كميين والمراقبة الجماعية وسلطات الشهادات المخترقة.",hero_meta_prod:"يعمل: securityops.co",btn_docs:"اقرأ التوثيق",btn_start:"ابدأ",score_label:"درجة الأمان",dim_pq:"تشفير ما بعد الكمي",dim_priv:"الخصوصية",dim_integ:"السلامة",dim_auth:"التفويض",dim_ident:"الهوية",stat_tests:"اختبارات ناجحة",stat_sprints:"سبرنتات مكتملة",stat_unsafe:"كتل Rust غير آمنة",stat_pq:"ما بعد الكمي أصلي",sec_cmp_tag:"مقارنة البروتوكولات",sec_cmp_t:"BTP مقابل ستاك الويب الحديث",sec_cmp_s:"تقييم عبر سبعة أبعاد حرجة ضد البروتوكولات التي تحمل الإنترنت اليوم.",sec_why_tag:"تحليل الأمان",sec_why_t1:"لماذا",sec_why_t2:"هو الأكثر أمانًا",sec_why_text:"الأمان في BTP ليس إعدادًا — بل هو خاصية من خصائص البروتوكول. ML-DSA-87 المعياري، وغياب JavaScript المتميز للتشفير، وعنونة المحتوى عبر BLAKE3-256، وشفافية المفاتيح الإلزامية، تقضي على فئات كاملة من الهجمات.",sec_why_stat:"هجمات محظورة<br>بالتصميم",sec_pil_tag:"10 أركان للأمان",sec_pil_t:"ما يجعل BTP محصنًا بالبناء",sec_thr_tag:"مقاومة الهجمات",sec_thr_t:"مصفوفة التهديدات حسب البروتوكول",sec_thr_s:"كل صف هو فئة هجوم حقيقية وموثقة.",sec_rad_tag:"تحليل متعدد الأبعاد",sec_rad_t:"رادار مقارن",sec_rad_s:"سبعة أبعاد في تصور واحد.",sec_surf_tag:"سطح الهجوم",sec_surf_t:"سطح أصغر، بروتوكول أكثر أمانًا",sec_surf_s:"مؤشر سطح الهجوم بناءً على النواقل المكشوفة.",sec_docs_tag:"التوثيق التقني",sec_docs_t:"BTP v1.0 — البنية والمواصفات",sec_docs_s:"التوثيق المرجعي للإصدار الإنتاجي. السبرنتات 1–6 مكتملة.",toc_t:"المحتويات",toc_arch:"البنية",toc_comp:"المكونات الأساسية",toc_frame:"تنسيق السلك",toc_crypto:"التشفير",toc_doc:"تنسيق المستند",toc_cap:"القدرات",toc_kt:"شفافية المفاتيح",toc_norm:"المتطلبات المعيارية",sec_t_tag:"الاختبارات والتحقق",sec_t_t:"التحقق المستمر",sec_t_s:"كل سبرنت يحافظ على نجاح جميع الاختبارات.",sec_r_tag:"خارطة الطريق",sec_r_t:"إلى أين يتجه BTP",sec_r_s:"جدول السبرنت بتسليمات واضحة.",sec_e_tag:"النظام البيئي",sec_e_t:"نظام Security Ops البيئي",sec_e_s:"BTP هو البروتوكول الأساسي لمجموعة منسقة من الأدوات.",sec_qs_tag:"ابدأ",sec_qs_t:"شغّل BTP في دقيقتين",sec_qs_s:"استنسخ المستودع، ابنِ مع cargo، شغّل الديمون.",qs1_h:"01 · التثبيت",qs1_t:"البناء من المصدر",qs1_p:"استنسخ المستودع وابنِ مع cargo. Rust 1.75+ مطلوب.",qs2_h:"02 · الطلب الأول",qs2_t:"قدّم واسترجع مستندًا",qs2_p:"أنشئ مفتاحًا، وقّع مستندًا، شغّل الديمون، استرجع بـ CLI.",footer_brand:"Berkeley Transport Protocol — ويب ما بعد الكمي. صمّمه وصانه Cristian Cezar Moisés.",f_btp:"BTP",f_repo:"المستودع",f_docs:"التوثيق",f_tests:"الاختبارات",f_road:"خارطة الطريق",f_eco:"النظام البيئي",f_contact:"الاتصال"},
+ka:{nav_compare:"შედარება",nav_security:"უსაფრთხოება",nav_docs:"დოკუმენტაცია",nav_tests:"ტესტები",nav_roadmap:"გზამკვლევი",nav_start:"დაწყება",header_status:"BTP v1.0 · მუშაობს",hero_eyebrow:"ოფიციალური საიტი · უსაფრთხოების ანგარიში · 2026",hero_t1:"ყველაზე უსაფრთხო",hero_t2:"ვებ პროტოკოლი",hero_t3:"არის",hero_lead:"Berkeley Transport Protocol პირველი აპლიკაციური პროტოკოლია, რომელიც დაპროექტებულია პოსტ-კვანტური კრიპტოგრაფიით როგორც ნორმატიული თვისება — არა არჩევითი, არა რეტროფიტი, არა მოლაპარაკებადი. შექმნილია HTTPS-ის შესაცვლელად საფრთხის მოდელში, რომელიც მოიცავს კვანტურ მოწინააღმდეგეებს, მასობრივ თვალთვალს და კომპრომეტირებულ სერტიფიკატის ხელისუფლებებს.",hero_meta_prod:"მუშაობს: securityops.co",btn_docs:"დოკუმენტაციის წაკითხვა",btn_start:"დაწყება",score_label:"უსაფრთხოების ქულა",dim_pq:"PQ კრიპტო",dim_priv:"კონფიდენციალურობა",dim_integ:"მთლიანობა",dim_auth:"ავტორიზაცია",dim_ident:"იდენტობა",stat_tests:"ტესტები გავიდა",stat_sprints:"სპრინტი დასრულდა",stat_unsafe:"Unsafe Rust ბლოკები",stat_pq:"მშობლიური პოსტ-კვანტური",sec_cmp_tag:"პროტოკოლების შედარება",sec_cmp_t:"BTP თანამედროვე ვებ სტეკის წინააღმდეგ",sec_cmp_s:"შეფასება შვიდი კრიტიკული განზომილების მიხედვით.",sec_why_tag:"უსაფრთხოების ანალიზი",sec_why_t1:"რატომ",sec_why_t2:"არის ყველაზე უსაფრთხო",sec_why_text:"უსაფრთხოება BTP-ში არ არის კონფიგურაცია — ეს არის პროტოკოლის თვისება. ნორმატიული ML-DSA-87, კრიპტოგრაფიისთვის პრივილეგირებული JavaScript-ის არარსებობა, BLAKE3-256 მისამართირება და სავალდებულო კლავიშის გამჭვირვალობა აღმოფხვრის შეტევების მთელ კლასებს.",sec_why_stat:"შეტევები<br>დიზაინით დაბლოკილი",sec_pil_tag:"10 უსაფრთხოების სვეტი",sec_pil_t:"რა ხდის BTP-ს იმუნურს კონსტრუქციით",sec_thr_tag:"შეტევებისადმი მდგრადობა",sec_thr_t:"საფრთხის მატრიცა პროტოკოლის მიხედვით",sec_thr_s:"თითოეული რიგი არის რეალური დოკუმენტირებული შეტევის კლასი.",sec_rad_tag:"მრავალგანზომილებიანი ანალიზი",sec_rad_t:"შესადარებელი რადარი",sec_rad_s:"შვიდი განზომილება ერთ ვიზუალიზაციაში.",sec_surf_tag:"შეტევის ზედაპირი",sec_surf_t:"მცირე ზედაპირი, უსაფრთხო პროტოკოლი",sec_surf_s:"შეტევის ზედაპირის ინდექსი.",sec_docs_tag:"ტექნიკური დოკუმენტაცია",sec_docs_t:"BTP v1.0 — არქიტექტურა და სპეციფიკაცია",sec_docs_s:"საცნობარო დოკუმენტაცია წარმოების გამოშვებისთვის. სპრინტი 1–6 დასრულდა.",toc_t:"შინაარსი",toc_arch:"არქიტექტურა",toc_comp:"ძირითადი კომპონენტები",toc_frame:"მავთულის ფორმატი",toc_crypto:"კრიპტოგრაფია",toc_doc:"დოკუმენტის ფორმატი",toc_cap:"შესაძლებლობები",toc_kt:"კლავიშის გამჭვირვალობა",toc_norm:"ნორმატიული მოთხოვნები",sec_t_tag:"ტესტები და გადამოწმება",sec_t_t:"უწყვეტი გადამოწმება",sec_t_s:"ყოველი სპრინტი ინარჩუნებს ყველა ტესტის გავლის ინვარიანტს.",sec_r_tag:"გზამკვლევი",sec_r_t:"სად მიდის BTP",sec_r_s:"სპრინტის ვადები მკაფიო შედეგებით.",sec_e_tag:"ეკოსისტემა",sec_e_t:"Security Ops ეკოსისტემა",sec_e_s:"BTP არის კოორდინირებული ხელსაწყოების ნაკრების ძირითადი პროტოკოლი.",sec_qs_tag:"დაწყება",sec_qs_t:"გაუშვით BTP ორ წუთში",sec_qs_s:"მოახდინეთ რეპოზიტორის კლონირება, ააწყვეთ cargo-ით, გაუშვით დემონი.",qs1_h:"01 · ინსტალაცია",qs1_t:"წყაროდან აწყობა",qs1_p:"კლონირება და აწყობა cargo-ით. Rust 1.75+ საჭიროა.",qs2_h:"02 · პირველი მოთხოვნა",qs2_t:"მოამზადეთ და მიიღეთ დოკუმენტი",qs2_p:"შექმენით კლავიში, ხელი მოაწერეთ, გაუშვით დემონი, მიიღეთ CLI-თ.",footer_brand:"Berkeley Transport Protocol — პოსტ-კვანტური ვები. დაპროექტებული და მხარდაჭერილია Cristian Cezar Moisés-ის მიერ.",f_btp:"BTP",f_repo:"რეპოზიტორი",f_docs:"დოკუმენტაცია",f_tests:"ტესტები",f_road:"გზამკვლევი",f_eco:"ეკოსისტემა",f_contact:"კონტაქტი"}
+};
+
+/* ─── PROTOCOL DATA ─── */
+const DIMS=[
+  {key:'pq',label:'PQ Crypto',max:20},
+  {key:'priv',label:'Privacy',max:20},
+  {key:'auth',label:'Authorization',max:15},
+  {key:'integ',label:'Integrity',max:15},
+  {key:'ident',label:'Identity',max:15},
+  {key:'innov',label:'Innovation',max:10},
+  {key:'adopt',label:'Ecosystem',max:5},
+];
+
+const PROTOS={
+  btp:{name:'BTP',full:'Berkeley Transport Protocol',color:'#00ffa1',badge:'live',badgeText:'In Production',scores:{pq:20,priv:19,auth:14,integ:15,ident:14,innov:10,adopt:5},verdict:'Post-quantum native. The most secure by construction.',stack:['ML-DSA-87','BLAKE3','CBOR','Macaroons','KT log','Rust']},
+  https:{name:'HTTPS',full:'HTTP + TLS 1.3',color:'#5b9dff',badge:'legacy',badgeText:'Universal',scores:{pq:6,priv:5,auth:10,integ:10,ident:11,innov:6,adopt:5},verdict:'The universal standard — retrofitted legacy.',stack:['TLS 1.3','PKI/CA','Cookies','HTML+JS','HTTP/1.1','HTTP/2']},
+  http3:{name:'HTTP/3',full:'HTTP/3 over QUIC',color:'#ffb547',badge:'modern',badgeText:'Modern',scores:{pq:7,priv:7,auth:10,integ:12,ident:11,innov:8,adopt:4},verdict:'QUIC innovation, same legacy semantics.',stack:['QUIC','TLS 1.3','0-RTT','Conn IDs','PKI/CA']},
+  grpc:{name:'gRPC',full:'gRPC over HTTP/2',color:'#a78bfa',badge:'api',badgeText:'API Standard',scores:{pq:6,priv:8,auth:12,integ:12,ident:11,innov:8,adopt:4},verdict:'Best-in-class for APIs, still TLS-bound.',stack:['HTTP/2','Protobuf','mTLS','Streaming','TLS 1.3']},
+  wss:{name:'WSS',full:'WebSocket Secure',color:'#ff6b9d',badge:'realtime',badgeText:'Real-time',scores:{pq:6,priv:5,auth:8,integ:9,ident:11,innov:5,adopt:5},verdict:'Real-time over HTTP — inherits HTTPS flaws.',stack:['TLS 1.3','HTTP upgrade','Cookies','Frames','Browser']},
+};
+
+const PILLARS=[
+  {n:'01',i:'PQ',t:'Post-quantum normative, no fallback',x:'ML-DSA-87 (FIPS 204) is mandatory at the spec level. No classical negotiation possible — downgrade attacks are structurally impossible.',c:'sig: ML-DSA-87 // FIPS 204 — no alternative'},
+  {n:'02',i:'JS',t:'Zero privileged JavaScript',x:'Unlike HTTPS, where the same engine that runs ads also controls cryptography, in BTP identity is a protocol property, never delegated to content.',c:'crypto: protocol-level, never in scripts'},
+  {n:'03',i:'B3',t:'Content addressing via BLAKE3-256',x:'Every response is addressed by its digest. Cache verifiable without trusting server, CA, or intermediary. Cache poisoning becomes mathematically impossible.',c:'doc.id = blake3(content) // universally verifiable'},
+  {n:'04',i:'KT',t:'Mandatory Key Transparency',x:'Every origin signing key appears in a public Merkle log. Clients reject responses without inclusion proof. In HTTPS, CT is optional and unevenly enforced.',c:'verify(resp) requires kt_inclusion_proof'},
+  {n:'05',i:'CP',t:'Capability-based authorization',x:'Macaroons with caveat attenuation — no stealable bearer tokens, no hijackable sessions. Caveats restrict scope client-side without a round-trip.',c:'cap.attenuate({path:"/x", expires:5min})'},
+  {n:'06',i:'∅',t:'No cookies, User-Agent, or Referer',x:'Banned by the spec — not toggleable by server, not configurable. Structural fingerprinting is impossible because there are no fields to collect.',c:'spec: cookies, UA, Referer = FORBIDDEN'},
+  {n:'07',i:'CB',t:'Binary CBOR, not ASCII',x:'Frames are type-safe CBOR. No parser confusion attacks, no encoding ambiguity, no header smuggling — entire bug classes eliminated.',c:'frame: cbor_tagged([sid, type, payload])'},
+  {n:'08',i:'IS',t:'Per-origin connection isolation',x:'Cross-site coalescing forbidden. Each origin gets its own channel. Attacks like CRIME, BREACH, and cross-origin timing lose their execution vector.',c:'conn(origin) ≠ conn(other_origin)'},
+  {n:'09',i:'Rs',t:'Memory-safe in Rust',x:'Reference implementation in Rust eliminates buffer overflows, use-after-free, race conditions — vectors that cause ~70% of CVEs in C/C++ servers.',c:'#![forbid(unsafe_code)] // ZERO unsafe blocks'},
+  {n:'10',i:'EV',t:'Pluggable transport → Evelin PQ',x:'Abstract trait allows complete transport swap. Next backend: Evelin with ML-KEM-1024 + ChaCha20-Poly1305 + Argon2id — fully post-quantum stack.',c:'transport: Box<dyn BtpTransport> // Evelin next'},
+];
+
+const THREATS=[
+  {name:'Harvest now, decrypt later (PQ)',btp:'block',https:'partial',http3:'partial',grpc:'partial',wss:'partial'},
+  {name:'CA compromise / certificate fraud',btp:'block',https:'partial',http3:'partial',grpc:'partial',wss:'partial'},
+  {name:'Cookie theft / session hijack',btp:'block',https:'vuln',http3:'vuln',grpc:'partial',wss:'vuln'},
+  {name:'Browser fingerprinting',btp:'block',https:'vuln',http3:'vuln',grpc:'na',wss:'vuln'},
+  {name:'XSS via privileged JS crypto',btp:'block',https:'vuln',http3:'vuln',grpc:'na',wss:'vuln'},
+  {name:'TLS / protocol downgrade',btp:'block',https:'partial',http3:'partial',grpc:'partial',wss:'partial'},
+  {name:'Cache poisoning',btp:'block',https:'partial',http3:'partial',grpc:'partial',wss:'partial'},
+  {name:'Parser confusion (ASCII)',btp:'block',https:'partial',http3:'partial',grpc:'block',wss:'partial'},
+  {name:'Memory-safety RCE (C/C++)',btp:'block',https:'vuln',http3:'vuln',grpc:'partial',wss:'vuln'},
+  {name:'Replay attacks',btp:'block',https:'partial',http3:'partial',grpc:'partial',wss:'partial'},
+  {name:'Cross-site connection coalescing',btp:'block',https:'vuln',http3:'vuln',grpc:'na',wss:'partial'},
+  {name:'Tracking pixels / 3rd-party loads',btp:'block',https:'vuln',http3:'vuln',grpc:'na',wss:'partial'},
+];
+
+const ATTACK_SURFACE=[
+  {name:'BTP',val:8,color:'linear-gradient(90deg,#00b873,#00ffa1)',num_color:'var(--acc)'},
+  {name:'gRPC',val:42,color:'linear-gradient(90deg,#7c5dd6,#a78bfa)',num_color:'var(--purple)'},
+  {name:'HTTP/3',val:62,color:'linear-gradient(90deg,#cc8a2a,#ffb547)',num_color:'var(--amber)'},
+  {name:'WSS',val:78,color:'linear-gradient(90deg,#cc5478,#ff6b9d)',num_color:'var(--pink)'},
+  {name:'HTTPS',val:88,color:'linear-gradient(90deg,#4080d8,#ff5e6c)',num_color:'var(--red)'},
+];
+
+const TESTS=[
+  {n:'12/12',label:'Crypto tests',sub:'ML-DSA-87, BLAKE3, vectors'},
+  {n:'8/8',label:'Frame codec',sub:'CBOR encode/decode roundtrip'},
+  {n:'6/6',label:'Document format',sub:'.btp serialize, sign, verify'},
+  {n:'7/7',label:'Capabilities',sub:'Macaroon issue, attenuate, verify'},
+  {n:'5/5',label:'KT log',sub:'Inclusion proofs, consistency'},
+  {n:'8/8',label:'Transport',sub:'TCP, Loopback, framing'},
+  {n:'4/4',label:'Integration',sub:'End-to-end client/server'},
+];
+
+const ROADMAP=[
+  {status:'done',sl:'Done',title:'Sprints 1–6 · Foundation',items:['Sprint 1 — Crypto core (ML-DSA-87, BLAKE3)','Sprint 2 — Frame codec (CBOR)','Sprint 3 — TCP transport + daemon','Sprint 4 — Document format (.btp)','Sprint 5 — Capabilities + KT log','Sprint 6 — btpview terminal renderer','50/50 tests, zero clippy warnings']},
+  {status:'done',sl:'Done',title:'Sprint 7 · Evelin transport',items:['ML-KEM-1024 key encapsulation','ChaCha20-Poly1305 AEAD','Argon2id key derivation','Replace TCP backend in trait','Forward secrecy by design','Full PQ stack end-to-end']},
+  {status:'future',sl:'Roadmap',title:'v1.x · Ecosystem',items:['Security Ops Browser integration','BTP App publishing platform','Multi-origin KT log federation','Cap delegation chains','Block-level streaming','External security audit']},
+];
+
+const ECOSYSTEM=[
+  {i:'BTP',name:'BTP',tag:'Core Protocol',text:'The post-quantum web protocol itself. Signed documents, capabilities, key transparency.'},
+  {i:'EV',name:'Evelin',tag:'Transport · PQ AEAD',text:'Post-quantum secure transport with ML-KEM-1024, ChaCha20-Poly1305, Argon2id. AGPL-3.0.'},
+  {i:'ZP',name:'Zupt',tag:'Compression Codec',text:'Backup compression utility built on VaptVupt (LZ77 + tANS). Beats zstd in mixed corpora.'},
+  {i:'SB',name:'Security Ops Browser',tag:'Client · GUI',text:'Tauri-based browser with native BTP rendering, anti-fingerprint, privacy redirects, and integrated SSI.'},
+  {i:'AP',name:'BTP App',tag:'Publishing Platform',text:'Lets any user create signed BTP pages with ML-DSA-87 keys and publish them to securityops.co.'},
+  {i:'SO',name:'securityops.co',tag:'Production Host',text:'The flagship BTP server. Hosts the BTP App, KT log, and ecosystem documentation.'},
+];
+
+/* ─── STATE ─── */
+let currentLang=localStorage.getItem('btp-lang')||'en';
+let langMenuOpen=false;
+
+/* ─── I18N ─── */
+function t(key){
+  return (I18N[currentLang]&&I18N[currentLang][key])||I18N.en[key]||key;
+}
+function applyLang(){
+  document.documentElement.lang=currentLang;
+  const lang=LANGS.find(l=>l.code===currentLang);
+  document.documentElement.dir=lang.rtl?'rtl':'ltr';
+  document.getElementById('lang-current').textContent=currentLang.toUpperCase();
+  document.querySelectorAll('[data-i]').forEach(el=>{
+    const k=el.getAttribute('data-i');
+    el.innerHTML=t(k);
+  });
+  // re-render dynamic sections
+  renderMega(); renderPillars(); renderThreats(); renderAttack(); renderTests(); renderRoadmap(); renderEcosystem(); renderRadar();
+  // refresh menu
+  renderLangMenu();
+}
+function setLang(code){
+  currentLang=code;
+  localStorage.setItem('btp-lang',code);
+  langMenuOpen=false;
+  document.getElementById('lang-menu').classList.remove('open');
+  applyLang();
+}
+function toggleLangMenu(){
+  langMenuOpen=!langMenuOpen;
+  document.getElementById('lang-menu').classList.toggle('open',langMenuOpen);
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.lang-selector')&&langMenuOpen){
+    langMenuOpen=false;
+    document.getElementById('lang-menu').classList.remove('open');
+  }
+});
+function renderLangMenu(){
+  const menu=document.getElementById('lang-menu');
+  menu.innerHTML=LANGS.map(l=>`<button class="${l.code===currentLang?'active':''}" onclick="setLang('${l.code}')">
+    <span>${l.native}</span>
+    <span class="code">${l.code.toUpperCase()}</span>
+  </button>`).join('');
+}
+
+/* ─── HELPERS ─── */
+const total=p=>Object.values(PROTOS[p].scores).reduce((a,b)=>a+b,0);
+const dimColor=(p,k)=>{const d=DIMS.find(x=>x.key===k);const r=PROTOS[p].scores[k]/d.max;return r>=.8?'#00ffa1':r>=.5?'#ffb547':'#ff5e6c';};
+
+/* ─── RENDER: MEGA CARDS ─── */
+function renderMega(){
+  const grid=document.getElementById('proto-grid');
+  const order=['btp','https','http3','grpc','wss'];
+  grid.innerHTML=order.map(p=>{
+    const proto=PROTOS[p];
+    const s=total(p);
+    return `<div class="mega-card ${p==='btp'?'btp':''}" style="--card-color:${proto.color}">
+      <div class="mega-card-header">
+        <div class="mega-card-name">${proto.name}</div>
+        <div class="mega-card-badge ${proto.badge}">${proto.badgeText}</div>
+      </div>
+      <div class="mega-card-score"><span class="mc-num">${s}</span><span class="mc-denom">/100</span></div>
+      <div class="mega-card-verdict">${proto.verdict}</div>
+      <div class="mega-bar"><div class="mega-bar-fill" style="--target-w:${s}%"></div></div>
+      <div class="mega-card-stack">${proto.stack.map(c=>`<span class="mc-chip">${c}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ─── RENDER: PILLARS ─── */
+function renderPillars(){
+  const el=document.getElementById('pillars');
+  el.innerHTML=PILLARS.map(p=>`<div class="pillar">
+    <div class="pillar-num">${p.n} / 10</div>
+    <div class="pillar-icon">${p.i}</div>
+    <h3>${p.t}</h3>
+    <p class="pillar-text">${p.x}</p>
+    <div class="pillar-code">${p.c}</div>
+  </div>`).join('');
+}
+
+/* ─── RENDER: THREATS ─── */
+function renderThreats(){
+  const el=document.getElementById('threat-grid');
+  const head=`<div class="threat-cell threat-head">Attack vector</div>
+    <div class="threat-cell threat-head btp">BTP</div>
+    <div class="threat-cell threat-head https">HTTPS</div>
+    <div class="threat-cell threat-head http3">HTTP/3</div>
+    <div class="threat-cell threat-head grpc">gRPC</div>
+    <div class="threat-cell threat-head wss">WSS</div>`;
+  const stKey={block:'Blocked',partial:'Partial',vuln:'Vulnerable',na:'N/A'};
+  const iconFor=s=>{
+    if(s==='block')return `<div class="threat-icon ti-block">✓</div><span style="color:var(--acc)">${stKey.block}</span>`;
+    if(s==='partial')return `<div class="threat-icon ti-partial">~</div><span style="color:var(--amber)">${stKey.partial}</span>`;
+    if(s==='vuln')return `<div class="threat-icon ti-vuln">✕</div><span style="color:var(--red)">${stKey.vuln}</span>`;
+    return `<div class="threat-icon ti-na">—</div><span style="color:var(--text-4)">${stKey.na}</span>`;
+  };
+  const rows=THREATS.map(t=>`<div class="threat-cell threat-label">${t.name}</div>
+    <div class="threat-cell threat-status">${iconFor(t.btp)}</div>
+    <div class="threat-cell threat-status">${iconFor(t.https)}</div>
+    <div class="threat-cell threat-status">${iconFor(t.http3)}</div>
+    <div class="threat-cell threat-status">${iconFor(t.grpc)}</div>
+    <div class="threat-cell threat-status">${iconFor(t.wss)}</div>`).join('');
+  el.innerHTML=head+rows;
+}
+
+/* ─── RENDER: ATTACK SURFACE ─── */
+function renderAttack(){
+  const el=document.getElementById('attack-bars');
+  el.innerHTML=ATTACK_SURFACE.map(a=>`<div class="attack-row">
+    <span class="attack-name" style="color:${a.num_color}">${a.name}</span>
+    <div class="attack-bar-wrap">
+      <div class="attack-bar" style="background:${a.color};width:${a.val}%">${a.val}</div>
+    </div>
+    <span class="attack-num" style="color:${a.num_color}">${a.val}</span>
+  </div>`).join('');
+}
+
+/* ─── RENDER: TESTS ─── */
+function renderTests(){
+  const el=document.getElementById('test-grid');
+  el.innerHTML=TESTS.map(test=>`<div class="test-card pass">
+    <div><span class="test-card-num">${test.n.split('/')[0]}</span><span class="test-card-denom">/${test.n.split('/')[1]}</span></div>
+    <div class="test-card-label">${test.label}</div>
+    <div class="test-card-sub">${test.sub}</div>
+    <div class="test-bar"><div class="test-bar-fill"></div></div>
+  </div>`).join('');
+}
+
+/* ─── RENDER: ROADMAP ─── */
+function renderRoadmap(){
+  const el=document.getElementById('roadmap');
+  el.innerHTML=ROADMAP.map(r=>`<div class="roadmap-card ${r.status}">
+    <div class="roadmap-status ${r.status}">${r.sl}</div>
+    <h3>${r.title}</h3>
+    <ul class="roadmap-list">${r.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+  </div>`).join('');
+}
+
+/* ─── RENDER: ECOSYSTEM ─── */
+function renderEcosystem(){
+  const el=document.getElementById('eco-grid');
+  el.innerHTML=ECOSYSTEM.map(e=>`<div class="eco-card">
+    <div class="eco-card-icon">${e.i}</div>
+    <div class="eco-card-tag">${e.tag}</div>
+    <div class="eco-card-name">${e.name}</div>
+    <div class="eco-card-text">${e.text}</div>
+  </div>`).join('');
+}
+
+/* ─── RENDER: RADAR ─── */
+function renderRadar(){
+  const svg=document.getElementById('radar-svg');
+  const cx=250,cy=250,R=160;
+  const N=DIMS.length;
+  const pt=(i,v,max)=>{const a=(Math.PI*2*i/N)-Math.PI/2;const r=(v/max)*R;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  const ax=(i,r)=>{const a=(Math.PI*2*i/N)-Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)];};
+  let h='<defs>';
+  ['btp','https','http3','grpc','wss'].forEach(p=>{
+    h+=`<radialGradient id="g-${p}" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="${PROTOS[p].color}" stop-opacity="0.25"/><stop offset="100%" stop-color="${PROTOS[p].color}" stop-opacity="0.04"/></radialGradient>`;
+  });
+  h+='</defs>';
+  [0.2,0.4,0.6,0.8,1].forEach((f,i)=>{
+    const pts=DIMS.map((_,j)=>ax(j,R*f).join(',')).join(' ');
+    h+=`<polygon points="${pts}" fill="none" stroke="rgba(255,255,255,${i===4?0.18:0.07})" stroke-width="0.5"/>`;
+  });
+  DIMS.forEach((_,i)=>{const[x,y]=ax(i,R);h+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-width="0.5"/>`;});
+  DIMS.forEach((d,i)=>{
+    const[x,y]=ax(i,R+28);
+    const anchor=x<cx-5?'end':x>cx+5?'start':'middle';
+    h+=`<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12" fill="#5a6271" dominant-baseline="central" font-family="JetBrains Mono" font-weight="500">${d.label}</text>`;
+  });
+  ['wss','grpc','http3','https','btp'].forEach(p=>{
+    const proto=PROTOS[p];
+    const pts=DIMS.map((d,i)=>pt(i,proto.scores[d.key],d.max).join(',')).join(' ');
+    h+=`<polygon points="${pts}" fill="url(#g-${p})" stroke="${proto.color}" stroke-width="${p==='btp'?2.5:1.5}" stroke-opacity="${p==='btp'?1:0.7}"/>`;
+    DIMS.forEach((d,i)=>{const[x,y]=pt(i,proto.scores[d.key],d.max);h+=`<circle cx="${x}" cy="${y}" r="${p==='btp'?4:3}" fill="${proto.color}"/>`;});
+  });
+  svg.innerHTML=h;
+  // legend
+  const leg=document.getElementById('radar-legend');
+  leg.innerHTML=['btp','https','http3','grpc','wss'].map(p=>{
+    const proto=PROTOS[p];
+    return `<div class="radar-leg-item"><div class="radar-leg-dot" style="background:${proto.color}"></div><div class="radar-leg-name" style="color:${proto.color}">${proto.name}</div><span class="radar-leg-score" style="color:${proto.color}">${total(p)}</span><span class="radar-leg-denom">/100</span></div>`;
+  }).join('');
+}
+
+/* ─── REVEAL ON SCROLL ─── */
+function setupReveal(){
+  const els=document.querySelectorAll('.reveal');
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:0.05});
+  els.forEach(el=>io.observe(el));
+}
+
+/* ─── INIT ─── */
+applyLang();
+setupReveal();
+</script>
+</body>
+</html>

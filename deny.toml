@@ -1,0 +1,105 @@
+# cargo-deny configuration for the BTP workspace.
+#
+# Run locally:
+#   cargo install cargo-deny --locked
+#   cargo deny check
+#
+# Run in CI: see .forgejo/workflows/ci.yml (Sprint 42 wires this in).
+#
+# Rationale: an AGPL-3.0 cryptography project must enforce its
+# supply-chain policy mechanically. A drift in a transitive dependency's
+# license (e.g., a 0BSD crate adding a clause), or a new yanked-from-
+# crates.io advisory, or a duplicate version of a crypto primitive
+# being pulled in by an upgrade — any of these should fail CI before
+# merging, not surface in a downstream packager's audit.
+
+[graph]
+all-features = true
+no-default-features = false
+# Exclude dev-dependencies from the policy graph: dev tools are
+# allowed broader latitude (e.g., the tokio test runtime pulls in
+# additional crates we don't ship).
+exclude-dev = false
+
+[output]
+feedback-level = "all"
+
+# ---------------------------------------------------------------------------
+# Advisories — block known-vulnerable, yanked, or unmaintained crates.
+# ---------------------------------------------------------------------------
+[advisories]
+db-path = "~/.cargo/advisory-db"
+# RustSec advisory database — canonical upstream location. This is the
+# official source consumed by `cargo audit` / `cargo deny`; not a
+# project-level dependency choice.
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+ignore = [
+    # Document each ignored advisory with a justification and a date.
+    # No advisories ignored at v0.1.
+]
+
+# ---------------------------------------------------------------------------
+# Licenses — only permit licenses compatible with AGPL-3.0-or-later.
+# ---------------------------------------------------------------------------
+[licenses]
+# allow-osi-fsf-free = "either"   # too permissive; enumerate explicitly
+confidence-threshold = 0.93
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",       # ICU data crates (idna_adapter et al.)
+    "Unicode-DFS-2016",  # legacy Unicode data
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "AGPL-3.0-or-later", # this workspace
+    "0BSD",
+]
+exceptions = [
+    # Per-crate exceptions go here if a transitive dep changes license.
+]
+
+# ---------------------------------------------------------------------------
+# Bans — disallow known-bad crates and duplicate cryptographic primitives.
+# ---------------------------------------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+allow = []
+deny = [
+    # Replaced by the RustCrypto stack; do not introduce these.
+    { name = "openssl",       reason = "replaced by RustCrypto / rustls" },
+    { name = "openssl-sys",   reason = "replaced by RustCrypto / rustls" },
+    { name = "native-tls",    reason = "use rustls-tls feature on reqwest" },
+    # Old cryptographic libraries occasionally pulled in by careless deps.
+    { name = "md5",           reason = "obsolete hash; we use BLAKE3" },
+    { name = "sha-1",         reason = "obsolete hash; we use BLAKE3" },
+    # Mutex implementations not aligned with our `expect("poisoned")`
+    # discipline.
+    { name = "parking_lot",   reason = "use std::sync::Mutex; poisoning is a bug signal" },
+]
+# Skip duplicate-version warnings for crates known to legitimately
+# have multiple versions in the graph (transitive ecosystem churn).
+skip = [
+    { name = "hashbrown" },     # core uses one version, transitive deps another
+    { name = "syn" },           # 1.x vs 2.x split is common during ecosystem migration
+    { name = "windows-sys" },
+    { name = "thiserror-impl" },
+]
+
+# ---------------------------------------------------------------------------
+# Sources — only crates.io + the local workspace path are permitted.
+# ---------------------------------------------------------------------------
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# crates.io sparse-index — canonical Rust package registry. Required
+# for `cargo` to function; not a project-level dependency choice.
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,0 +1,84 @@
+.\" Manpage for btpview
+.TH BTPVIEW 1 "May 2026" "btpview 0.5" "BTP Manual"
+.SH NAME
+btpview \- render a BTP document to text or HTML
+.SH SYNOPSIS
+.B btpview
+[\fB\-\-format\fR \fIFORMAT\fR]
+[\fB\-\-output\fR \fIFILE\fR]
+[\fB\-\-no-verify\fR]
+.I path-or-url
+.SH DESCRIPTION
+.B btpview
+renders a
+.B .btp
+document to plain text or sandboxed HTML. The source may be a
+local file path or a
+.B btp://
+URL fetched over the wire.
+.PP
+By default,
+.B btpview
+verifies the document's signature before rendering. Verification
+failures cause
+.B btpview
+to refuse to render the body and emit only an error banner on
+standard output.
+.SH OPTIONS
+.TP
+.B \-\-format \fIFORMAT\fR
+Output format. One of:
+.RS
+.IP \[bu] 2
+.B text
+\- plain text (default for terminal output)
+.IP \[bu] 2
+.B html
+\- canonicalized HTML matching SPEC-HTML-PROFILE
+.IP \[bu] 2
+.B json
+\- structured metadata, no body
+.RE
+.TP
+.B \-\-output \fIFILE\fR
+Write to
+.I FILE
+instead of standard output.
+.TP
+.B \-\-no-verify
+Skip signature verification. Strongly discouraged; use only for
+debugging.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+File not found, network error, or parse error.
+.TP
+.B 2
+Signature verification failed and body was not rendered.
+.SH SECURITY
+.B btpview
+renders TextHtmlSandboxed blocks through the
+.B html_sandbox::canonicalize_v1
+function, which enforces SPEC-HTML-PROFILE: no scripts, no event
+handlers, no external resources, no inline styles outside an
+allowlist. This is the same canonicalizer used by the Android app
+and the gateway, and is fuzz-tested and formally verified to be
+non-crashing on arbitrary input.
+.PP
+The
+.B \-\-no-verify
+flag disables the signature check. Do not use it on untrusted
+input.
+.SH SEE ALSO
+.BR btpctl (1),
+.BR btpd (8),
+.BR btp (5)
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH COPYRIGHT
+Copyright (C) 2026 Cristian Cezar Moisés.
+.br
+Licensed under AGPL-3.0-or-later.

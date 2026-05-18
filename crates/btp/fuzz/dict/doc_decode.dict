@@ -1,0 +1,47 @@
+# Fuzz dictionary for doc_decode target.
+# BTP document format = magic bytes + CBOR manifest + length-prefixed bodies + signature.
+
+# Magic bytes
+"BTP\x01"
+
+# Block kind enum strings (closed registry)
+"TextPlain"
+"TextMarkdown"
+"TextHtmlSandboxed"
+"ImagePng"
+"ImageWebp"
+"ImageAvif"
+"LinkBTP"
+"EmbedBTP"
+
+# Suite tags
+"\x01"  # MlDsa87
+"\xfe"  # ClassicalEd25519 (dev only)
+
+# CBOR scaffolding (same as frame_decode)
+"\x80"
+"\xa0"
+"\xa1"
+"\xa2"
+"\xa3"
+
+# Manifest field names
+"title"
+"lang"
+"author"
+"blocks"
+"kind"
+"digest"
+"size"
+"policy"
+"created_unix"
+
+# Size boundary values
+"\x00\x00\x00\x00"
+"\xff\xff\xff\xff"
+
+# Common-language tags
+"en"
+"en-US"
+"pt-BR"
+"\x00"

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP Operator and Witness HTTP APIs — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html" class="current">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP Operator and Witness HTTP APIs</h1>
+<p><strong>Status:</strong> Draft, intended for inclusion in <code>SPEC.md</code> §10 alongside the witness bootstrap spec. <strong>Applies to BTP/v1.</strong></p>
+<h2>1. Purpose</h2>
+<p>The BTP trust chain (CWM → witnessed STH → KT log inclusion proof → signed <code>.btp</code> document) requires a client to assemble several pieces of evidence before it can <code>get_trusted</code> a resource. This document specifies the minimal set of HTTP endpoints that <strong>log operators</strong> and <strong>witnesses</strong> expose so a client (or a third-party auditor) can fetch those pieces from the network.</p>
+<p>The endpoints described here are <strong>out-of-band relative to BTP itself</strong>. They are served over conventional HTTPS — the security of each endpoint's responses rests on signatures inside the responses, not on the transport. A client that fetches an STH over plaintext HTTP and verifies its operator+witness signatures is no less safe than one that fetches it over HTTPS, although it leaks more metadata to observers.</p>
+<p>A reference Rust client for this API lives at <code>crates/btp-bundle/</code> (Sprint 23 work item — not yet implemented).</p>
+<h2>2. Notational conventions</h2>
+<ul><li><code>MUST</code>, <code>SHOULD</code>, <code>MAY</code> per RFC 2119.</li><li>Content type for all JSON payloads: <code>application/json</code>.</li><li>All binary fields (keys, signatures, digests) are <strong>lowercase hex</strong> in JSON; CBOR variants of these endpoints use the corresponding <code>bytes</code> types directly and live under a parallel <code>/cbor/v1/</code> path tree. JSON is normative for human inspectability; CBOR is provided for compactness.</li><li>Time values are unsigned 64-bit Unix seconds.</li><li>All error responses follow <a href="https://www.rfc-editor.org/rfc/rfc9457.html">RFC 9457 Problem Details for HTTP APIs</a>.</li></ul>
+<h2>3. Operator API</h2>
+<h3>3.1 <code>GET /v1/log/sth</code></h3>
+<p>Returns the operator's current Signed Tree Head.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "tree_size": 4129,
+  "root_hash": "a1b2c3...",
+  "timestamp": 1715616000,
+  "operator_signature": {
+    "suite": 1,
+    "bytes": "..."
+  }
+}</code></pre>
+<p>The <code>operator_signature</code> is over <code>Sth::signing_bytes()</code> (8-byte tree_size BE || 32-byte root_hash || 8-byte timestamp BE = 48 bytes) under the operator's published ML-DSA-87 key. The operator's PK is fetched from <code>/v1/log/identity</code>.</p>
+<p>The operator MUST NOT serve an STH whose <code>tree_size</code> is smaller than any previously-served STH's <code>tree_size</code>. A client that observes a non-monotone <code>tree_size</code> MAY report the operator to the witness gossip layer (§5).</p>
+<h3>3.2 <code>GET /v1/log/identity</code></h3>
+<p>Returns the operator's identity — its long-lived ML-DSA-87 public key plus metadata.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "operator_name": "Acme Log Co",
+  "pk": { "suite": 1, "bytes": "..." },
+  "not_before": 1700000000,
+  "not_after": 1731536000,
+  "log_url": "https://acme-log.example/"
+}</code></pre>
+<p>Operators rotate this identity every ≤ 12 months. The new identity is announced via a CWM/WMUR update (<code>SPEC-WITNESS-BOOTSTRAP.md</code> §2.2).</p>
+<h3>3.3 <code>GET /v1/log/entry?index={n}</code></h3>
+<p>Returns the leaf entry at log position <code>n</code>.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "entry": {
+    "origin": "example.btp",
+    "pk": "0x...",
+    "timestamp": 1714000000
+  }
+}</code></pre>
+<p><code>origin</code> is the BLAKE3 fingerprint hex of the origin's authoritative ML-DSA-87 public key OR the human-readable origin name; operators choose a policy and document it under <code>/v1/log/identity</code>. Mixing modes within one log is forbidden.</p>
+<h3>3.4 <code>GET /v1/log/inclusion?index={n}&amp;tree_size={m}</code></h3>
+<p>Returns an inclusion proof for leaf <code>n</code> against tree size <code>m</code>. The client typically passes the <code>tree_size</code> from a freshly-fetched STH.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "leaf_index": 4128,
+  "tree_size": 4129,
+  "audit_path": ["a1b2...", "c3d4...", "..."]
+}</code></pre>
+<h3>3.5 <code>GET /v1/log/consistency?first={m1}&amp;second={m2}</code></h3>
+<p>Returns a consistency proof between tree sizes <code>m1</code> and <code>m2</code>, with <code>1 ≤ m1 ≤ m2</code>. Verifiable client-side via <code>ktlog::verify_consistency</code>.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "first_size": 4000,
+  "second_size": 4129,
+  "path": ["...", "..."]
+}</code></pre>
+<h3>3.6 <code>GET /v1/log/find?origin={o}</code></h3>
+<p>Returns the leaf indices at which <code>origin</code> was recorded (an origin may have multiple entries over its lifetime — key rotations).</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{ "origin": "example.btp", "indices": [3217, 4128] }</code></pre>
+<p>Clients use the most recent index whose timestamp falls within their accepted validity window.</p>
+<h3>3.7 <code>POST /v1/log/submit</code></h3>
+<p><strong>Authenticated.</strong> Submits a new origin-key binding for inclusion. Restricted to origin operators; authentication mechanism is operator policy (typically HTTP Basic over HTTPS, or a separate ML-DSA-87 client-auth signature). Out of scope for this spec.</p>
+<p><strong>Request body:</strong></p>
+<pre><code>{
+  "origin": "example.btp",
+  "pk": "...",
+  "self_sig": "...",
+  "submission_time": 1714000000
+}</code></pre>
+<p><code>self_sig</code> is an ML-DSA-87 signature by the submitted <code>pk</code> over the canonical CBOR encoding of <code>(origin, pk, submission_time)</code> with context <code>b"BTP/v1/log-submit"</code>. This proves the submitter holds the private key. Operators MUST verify before appending.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{ "index": 4129, "sth": { ... } }</code></pre>
+<p>The returned STH is what the operator commits to after the append. Witnesses subsequently cosign this STH (§4).</p>
+<h2>4. Witness API</h2>
+<h3>4.1 <code>GET /v1/witness/identity</code></h3>
+<p>Returns the witness's identity.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "witness_name": "Witness Alpha",
+  "jurisdiction": "DE",
+  "role": 1,
+  "pk": { "suite": 1, "bytes": "..." },
+  "not_before": 1700000000,
+  "not_after": 1731536000,
+  "watches_logs": ["https://acme-log.example/"]
+}</code></pre>
+<p><code>role</code> matches the byte set used in the CWM (<code>0x01</code> STH cosigner, <code>0x02</code> super-witness, <code>0x03</code> both).</p>
+<h3>4.2 <code>GET /v1/witness/cosign?log={log_url}&amp;tree_size={n}</code></h3>
+<p>Returns a witness's cosignature for a specific STH if (and only if) the witness has independently verified that STH's consistency with the last STH it cosigned for the same log.</p>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "log_url": "https://acme-log.example/",
+  "sth": {
+    "tree_size": 4129,
+    "root_hash": "...",
+    "timestamp": 1715616000
+  },
+  "cosignature": {
+    "witness_pk": { "suite": 1, "bytes": "..." },
+    "signature": { "suite": 1, "bytes": "..." }
+  }
+}</code></pre>
+<p><strong>Response 409 Conflict:</strong> the witness has observed an inconsistency between this STH and a previously-cosigned one for the same log. The response body is a <code>Problem Details</code> document whose <code>extension</code> includes the conflicting prior STH.</p>
+<p><strong>Response 404:</strong> the witness has not yet cosigned the requested STH. The witness's polling cycle determines latency; SHOULD be ≤ 60 s after the STH is published.</p>
+<h3>4.3 <code>GET /v1/witness/history?log={log_url}&amp;since={timestamp}</code></h3>
+<p>Returns all cosignatures this witness has issued for the given log since <code>timestamp</code>, in tree-size order.</p>
+<p>Used by:</p>
+<ul><li>Other witnesses for gossip / split-brain detection.</li><li>Long-running clients that want to follow a log's history without polling per STH.</li><li>Auditors.</li></ul>
+<p><strong>Response 200:</strong></p>
+<pre><code>{
+  "log_url": "...",
+  "cosignatures": [
+    { "sth": { ... }, "cosignature": { ... } },
+    { "sth": { ... }, "cosignature": { ... } },
+    ...
+  ]
+}</code></pre>
+<p>Pagination: clients pass the <code>timestamp</code> of the last entry from the previous page.</p>
+<h2>5. Gossip endpoints</h2>
+<h3>5.1 <code>POST /v1/witness/report</code></h3>
+<p>Lets any party report a suspected log misbehavior to a witness.</p>
+<p><strong>Request body:</strong></p>
+<pre><code>{
+  "log_url": "...",
+  "evidence_type": "two_sths_same_size",
+  "evidence": [ { "sth": ..., "operator_signature": ... }, { "sth": ..., "operator_signature": ... } ]
+}</code></pre>
+<p>The witness verifies both signatures; if both verify and they assert different <code>root_hash</code> for the same <code>tree_size</code>, the witness immediately publishes a misbehavior notice at <code>/v1/witness/misbehavior</code> and ceases cosigning that log.</p>
+<p>Evidence types: <code>two_sths_same_size</code>, <code>non_monotone_tree_size</code>, <code>inconsistent_consistency_proof</code>.</p>
+<h3>5.2 <code>GET /v1/witness/misbehavior</code></h3>
+<p>Lists logs the witness has marked as compromised, with attached evidence.</p>
+<h2>6. Rate limits and authentication</h2>
+<p>The read endpoints (§3.1–3.6, §4.1–4.3, §5.2) MUST be served without authentication and SHOULD NOT require captchas, rate-limit-bypass tokens, or accept-language fingerprinting. They are public infrastructure.</p>
+<p>Operators and witnesses MAY rate-limit by IP. Limits SHOULD allow at minimum:</p>
+<ul><li>1 RPS sustained per IP per endpoint</li><li>10 RPS burst per IP per endpoint</li><li>100 RPS sustained per IP for <code>/v1/log/inclusion</code>, the most-fetched endpoint</li></ul>
+<p>Lower limits SHOULD return <code>429 Too Many Requests</code> with <code>Retry-After</code>. Limits SHOULD NOT silently drop requests.</p>
+<h2>7. CORS</h2>
+<p>All read endpoints MUST set:</p>
+<pre><code>Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET</code></pre>
+<p>There is no cookie surface, no <code>Origin</code>-keyed response variance, and no authentication on read endpoints, so unconditional CORS is safe.</p>
+<h2>8. What this spec does NOT do</h2>
+<ul><li>It does not specify operator-to-witness push notifications. Witnesses poll. Push is an optimization left to deployments.</li><li>It does not specify a SLA. Witnesses with sub-60s cosign latency are useful; witnesses with hour-scale latency are still useful for long-lived anchors; witnesses with day-scale latency are not useful for interactive browsing but may still serve auditors.</li><li>It does not specify pricing or rate-limiting policy in detail. Operating these services costs money; the protocol is silent on who pays.</li><li>It does not specify revocation. A compromised origin key's mitigation is to log a <em>new</em> origin entry binding the same origin name to a new key, after which clients prefer the most recent. There is no "revocation list" because there is no expectation of revocation freshness — clients pin anchors and rotate at their own cadence.</li></ul>
+<h2>9. Interaction with the implementation</h2>
+<p>A future <code>crates/btp-bundle/</code> library exposes:</p>
+<pre><code>pub async fn build_anchor(
+    operator: &amp;OperatorClient,    // wraps §3 endpoints
+    witnesses: &amp;[WitnessClient],  // each wraps §4 endpoints
+    origin_name: &amp;str,
+    cwm: &amp;CompiledManifest,
+) -&gt; Result&lt;OriginAnchor&gt;;</code></pre>
+<p>The function:</p>
+<ol><li>Looks up origin via <code>GET /v1/log/find?origin=...</code>.</li><li>Fetches a current STH (<code>GET /v1/log/sth</code>).</li><li>Fetches inclusion proof for the most-recent index.</li><li>Queries each witness in <code>witnesses</code> for cosignature.</li><li>Assembles <code>OriginAnchor { entry, inclusion, witnessed_sth }</code>.</li><li>Validates the result against the CWM-derived witness set and threshold.</li></ol>
+<p>The returned anchor is what <code>btpctl fetch --trust</code> (Sprint 17) consumes.</p>
+<p>Async runtime: <code>tokio</code> 1.x with <code>reqwest</code>. The library is gated behind a <code>bundle-client</code> feature flag so the core <code>btp</code> crate stays runtime-free.</p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

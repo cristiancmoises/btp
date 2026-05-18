@@ -1,0 +1,28 @@
+[package]
+name = "btp-cli"
+description = "btpctl — command-line tool for the BTP protocol."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "btpctl"
+path = "src/main.rs"
+
+[dependencies]
+btp = { path = "../btp" }
+btp-bundle = { path = "../btp-bundle" }
+clap.workspace = true
+hex.workspace = true
+rand.workspace = true
+ciborium.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+reqwest.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"

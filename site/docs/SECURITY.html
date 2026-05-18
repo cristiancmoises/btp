@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Security Policy — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html" class="current">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>Security Policy</h1>
+<h2>Reporting a vulnerability</h2>
+<p><strong>Email:</strong> <a href="mailto:sac@securityops.co">sac@securityops.co</a></p>
+<p><strong>OpenPGP key:</strong> &lt;https://securityops.co/.well-known/security.asc&gt;</p>
+<p><strong>Disclosure metadata</strong> (RFC 9116 <code>security.txt</code>): &lt;https://securityops.co/.well-known/security.txt&gt;</p>
+<p>Public issue tracker: <strong>do NOT use for vulnerability reports.</strong> Use the email channel above. Vulnerability reports MUST be encrypted to the OpenPGP key referenced above; unencrypted reports will be acknowledged but reporters will be asked to resend with encryption before any specific finding is discussed.</p>
+<p>We acknowledge reports within <strong>3 business days</strong> and aim for a fix within <strong>90 days</strong> depending on severity. Reports that include a reproducible test case or fuzz seed are prioritised.</p>
+<h2>Threat model</h2>
+<p>For the full threat model — what BTP defends against, what it does not, and the assumptions every defense rests on — see <a href="THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a>. Reports that demonstrate a defense failure against the stated adversary model are highest priority; reports targeting explicitly-out-of-scope properties (anonymity, traffic analysis, endpoint security) will be acknowledged but not necessarily acted upon.</p>
+<h2>Scope</h2>
+<p>In scope:</p>
+<ul><li>All crates in this repository (<code>btp</code>, <code>btp-cli</code>, <code>btpd</code>, <code>btpview</code>).</li><li>Protocol-level cryptographic findings (signature forgery, KEM key confusion, AEAD nonce reuse, BLAKE3 collisions on labelled inputs).</li><li>Side channels reachable through the public API of these crates.</li><li>Memory-safety findings in the (currently zero) <code>unsafe</code> blocks.</li></ul>
+<p>Out of scope:</p>
+<ul><li>Side channels in upstream crates (<code>ml-dsa</code>, <code>ml-kem</code>, <code>chacha20poly1305</code>, <code>blake3</code>, <code>ed25519-dalek</code>). Report those to each crate's upstream maintainers via their published security contact.</li><li>Operational issues in a third-party deployment (a CDN's misconfigured <code>btpd</code>, an operator's leaked witness key). Report those to the deployment operator.</li><li>Cryptanalytic results against the underlying FIPS 203, FIPS 204, RFC 8439, or BLAKE3. Report those to NIST and the academic community.</li></ul>
+<h2>Severity classification</h2>
+<p>We use the <a href="https://www.first.org/cvss/v3-1/">FIRST CVSS v3.1</a> framework augmented by the audit grading in <code>BTP-AUDIT.md</code>. Findings are triaged as CRITICAL / HIGH / MEDIUM / LOW / INFO with the same definitions used in the audit.</p>
+<h2>Coordinated disclosure</h2>
+<p>We follow a 90-day coordinated-disclosure window from the date of acknowledged receipt to the date of public disclosure, subject to:</p>
+<ul><li>Earlier disclosure if a patch is shipped sooner and there is no embargo benefit to delaying.</li><li>Extension of up to 30 days for findings whose mitigation requires upstream-crate changes (<code>ml-kem</code>, <code>ml-dsa</code>).</li><li>Immediate disclosure if the finding is already public.</li></ul>
+<p>Credit is given by name and affiliation in the release notes unless the reporter requests otherwise.</p>
+<h2>Out-of-band channel</h2>
+<p>If the reporter cannot use email, leave an issue on the public bug tracker that says only "security report pending" with a contact handle. We will respond with an encrypted channel within 24 hours.</p>
+<h2>What this protocol does <em>not</em> protect against</h2>
+<p>Documented honestly so reporters and operators set correct expectations:</p>
+<ul><li><strong>Endpoint compromise.</strong> If either peer's process is compromised, no transport-level protocol can prevent it from leaking, signing, or modifying content.</li><li><strong>Witness collusion at or above threshold.</strong> Identity guarantees degrade gracefully when more than <code>witness_threshold</code> witnesses collude with the log operator.</li><li><strong>Side channels in the host's cryptographic libraries.</strong> Mitigation is delegated upstream.</li><li><strong>Traffic-analysis correlation across observed sessions.</strong> Per-frame padding mitigates length leakage; aggregate timing remains observable.</li></ul>
+<p>These are not vulnerabilities in BTP; they are statements of the threat model. Reports invoking them will be acknowledged but not treated as defects.</p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

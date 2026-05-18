@@ -1,0 +1,106 @@
+.\" Manpage for btp-log-operator
+.TH BTP-LOG-OPERATOR 8 "May 2026" "btp-log-operator 0.5" "BTP Manual"
+.SH NAME
+btp-log-operator \- BTP transparency-log operator daemon
+.SH SYNOPSIS
+.B btp-log-operator
+[\fB\-\-bind\fR \fIADDR:PORT\fR]
+[\fB\-\-key\fR \fIPATH\fR]
+[\fB\-\-tree\fR \fIDIR\fR]
+[\fB\-\-witness\fR \fIURL\fR ...]
+[\fB\-\-witness-threshold\fR \fIN\fR]
+.SH DESCRIPTION
+.B btp-log-operator
+runs a Merkle-tree append-only log of BTP origin events: origin
+registrations, key rotations, and revocations. Periodically, the
+operator signs a tree head (STH) and submits it to one or more
+witnesses (see
+.BR btp-witness (8))
+for cosigning. The resulting threshold-cosigned STH is the trust
+anchor for BTP clients.
+.PP
+The log is structurally compatible with RFC 9162 (Certificate
+Transparency v2) Merkle trees but with BTP-specific entry types
+and signatures over the BTP wire format.
+.SH OPTIONS
+.TP
+.B \-\-bind \fIADDR:PORT\fR
+HTTP listen address. Default
+.BR 127.0.0.1:8443 .
+.TP
+.B \-\-key \fIPATH\fR
+ML-DSA-87 signing key. Required.
+.TP
+.B \-\-tree \fIDIR\fR
+Persistent tree storage. Default
+.BR /var/lib/btp-log .
+.TP
+.B \-\-witness \fIURL\fR
+Witness HTTP base URL. Repeatable. The operator submits each new
+STH to every witness and waits for at least
+.B \-\-witness-threshold
+cosignatures.
+.TP
+.B \-\-witness-threshold \fIN\fR
+Minimum number of witness cosignatures required before the operator
+publishes a new STH. Must be
+.B <= len(witnesses).
+.SH EXIT STATUS
+.TP
+.B 0
+Clean shutdown.
+.TP
+.B 1
+Configuration error.
+.TP
+.B 2
+Tree integrity check failed at startup.
+.SH HTTP API
+.TP
+.B POST /v1/log/submit-origin
+Append an origin registration entry. Body: JSON with origin name,
+pubkey, contact metadata, signature.
+.TP
+.B GET /v1/log/sth
+Return the latest cosigned signed tree head.
+.TP
+.B GET /v1/log/inclusion-proof?index=N&tree_size=M
+Return a Merkle inclusion proof for entry N at tree size M.
+.TP
+.B GET /v1/log/consistency-proof?from=A&to=B
+Return a consistency proof between tree sizes A and B.
+.SH FILES
+.TP
+.B /var/lib/btp-log/tree/
+Merkle leaves and internal nodes.
+.TP
+.B /var/lib/btp-log/sths/
+History of cosigned STHs.
+.SH SECURITY
+The operator's signing key is the log's root of trust. Compromise
+allows forging entries, but witness cosigning provides a check: a
+fraudulent STH will not gather threshold cosignatures from
+independent witnesses.
+.PP
+The log MUST be append-only. The shipped storage backend never
+overwrites a leaf and uses fsync on every commit.
+.PP
+The operator MUST NOT be operated by the same party as any
+threshold-fraction of witnesses. The trust property breaks if a
+single party controls both.
+.SH SEE ALSO
+.BR btpctl (1),
+.BR btpd (8),
+.BR btp-witness (8),
+.BR btp (5)
+.PP
+Specification:
+.IR SPEC-OPERATOR-WITNESS-API.md ,
+.IR SPEC-WITNESS-BOOTSTRAP.md ,
+RFC 9162.
+.SH AUTHOR
+Cristian Cezar Moisés <sac@securityops.co>
+.SH COPYRIGHT
+Copyright (C) 2026 Cristian Cezar Moisés.
+.br
+Licensed under AGPL-3.0-or-later.
