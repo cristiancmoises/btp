@@ -1,0 +1,14 @@
+{
+  "id": "wire.truncated.001",
+  "level": "MUST",
+  "category": "wire",
+  "spec_ref": "SPEC.md §3",
+  "description": "Implementation rejects a truncated document without panicking.",
+  "input": {
+    "operation": "decode_expect_error",
+    "wire_file": "fixtures/wire_truncated_001.btp"
+  },
+  "expected": {
+    "decode_result": "ERROR"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "wire.bad_version.001",
+  "level": "MUST",
+  "category": "wire",
+  "spec_ref": "SPEC.md §3.1",
+  "description": "Implementation rejects a document with an unsupported version byte (b'BTP\\xFF').",
+  "input": {
+    "operation": "decode_expect_error",
+    "wire_file": "fixtures/wire_bad_version_001.btp"
+  },
+  "expected": {
+    "decode_result": "ERROR"
+  }
+}

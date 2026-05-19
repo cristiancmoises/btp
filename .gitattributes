@@ -1,0 +1,47 @@
+# Sane defaults: LF for everything that lives in version control.
+* text=auto eol=lf
+
+# Rust
+*.rs        text diff=rust
+Cargo.toml  text
+Cargo.lock  text -merge linguist-generated=true
+
+# Python
+*.py        text diff=python
+*.pyi       text
+
+# JavaScript / TypeScript
+*.js        text
+*.mjs       text
+*.ts        text
+*.tsx       text
+*.json      text
+
+# Markdown / docs
+*.md        text diff=markdown
+*.tex       text diff=tex
+
+# Shell / scripts
+*.sh        text eol=lf
+*.bash      text eol=lf
+
+# YAML / TOML
+*.yaml      text
+*.yml       text
+*.toml      text
+
+# BTP conformance vectors are JSON
+crates/btp/tests/conformance/vectors/**/*.json text
+
+# Binary fixtures — never auto-convert
+crates/btp/tests/conformance/fixtures/*.btp binary
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.wasm      binary
+*.pdf       binary
+
+# Exclude from GitHub-style stats (these are vendored, generated, or
+# essentially binary for purposes of language detection)
+crates/btplib-js/pkg-node/* linguist-generated=true
+crates/btplib-js/pkg-web/*  linguist-generated=true

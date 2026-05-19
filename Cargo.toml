@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/btp", "crates/btp-cli", "crates/btpd", "crates/btpview", "crates/btpview-gui", "crates/btp-bundle", "crates/btp-log-operator", "crates/btp-witness", "crates/btp-ffi"]
+members = ["crates/btp", "crates/btp-cli", "crates/btpd", "crates/btpview", "crates/btpview-gui", "crates/btp-bundle", "crates/btp-log-operator", "crates/btp-witness", "crates/btp-ffi", "crates/btplib-python", "crates/btplib-js"]
 exclude = ["crates/btp/fuzz"]
 
 [workspace.package]

@@ -1,0 +1,75 @@
+[package]
+name = "btplib-js"
+description = "JavaScript / WebAssembly bindings for BTP (Berkeley Transport Protocol) — post-quantum signed documents."
+# NOT inheriting workspace version — this SDK is versioned in sync
+# with the project semver tag (v0.7.0), not the workspace's Rust
+# crate version (0.1.0). Mirrors btplib-python's strategy.
+version = "0.7.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+
+# `cdylib` is what wasm-pack needs to emit a `.wasm` file. We keep
+# `rlib` so the unit-test binary can link normally on the host.
+[lib]
+name = "btplib"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Same reuse story as btplib-python: zero re-implementation of crypto.
+# Every signature/encapsulation/hash goes through the audited Rust
+# code path.
+btp = { path = "../btp", default-features = false }
+
+# wasm-bindgen is what produces the JS glue + TypeScript .d.ts files.
+# Pinned for reproducibility.
+wasm-bindgen = "=0.2.97"
+
+# `getrandom` with the `js` feature uses the Web Crypto API
+# (crypto.getRandomValues in browsers, crypto.webcrypto in modern
+# Node). Without this, ML-DSA-87 keygen panics at runtime when the
+# random scratch buffer is requested. We list getrandom as a direct
+# dep (not just a feature flag on btp) because Cargo's feature
+# resolution requires the consuming crate to declare it explicitly.
+getrandom = { version = "=0.2.17", features = ["js"] }
+
+# Console error hook gives readable stack traces in browser devtools
+# instead of "RuntimeError: unreachable" when a Rust panic occurs.
+console_error_panic_hook = { version = "=0.1.7", optional = true }
+
+# js-sys + web-sys are not strictly required for our surface, but
+# wasm-bindgen sometimes pulls them transitively; pin them so a
+# future minor bump doesn't break our build.
+js-sys = "=0.3.74"
+
+# serde_json for crossing the wasm-bindgen FFI with Vec<(BlockType, Vec<u8>)>.
+# We use it instead of an opaque pointer scheme because (1) wasm-bindgen
+# doesn't support nested Vec<u8> in tuples directly, and (2) the JSON
+# roundtrip is one-time per build/decode, not in a hot loop.
+serde_json = { workspace = true }
+
+[package.metadata.wasm-pack.profile.release]
+# wasm-opt downloads binaryen from GitHub at build time. In CI / sandboxed
+# environments without unconstrained egress this fails. The Cargo `release`
+# profile (opt-level=3, lto="thin", strip=true, panic="abort", from the
+# workspace root) already does most of the work; wasm-opt would shave
+# another ~200 KB but isn't load-bearing for correctness. Re-enable when
+# building locally with network access:  wasm-opt = ['-O3', '--strip-debug']
+wasm-opt = false
+
+[features]
+default = ["console_error_panic_hook"]
+# Enables Ed25519 signing in the underlying btp crate. Off by default;
+# turn on with --features dev-ed25519 if building for tests.
+dev-ed25519 = ["btp/dev-ed25519"]
+
+# Note: profile.release is defined at the workspace root
+# (opt-level=3, lto="thin"). For wasm builds we override with
+# wasm-pack flags in package.json (--release passes through cargo's
+# release profile, which is the workspace's). If the .wasm comes out
+# bigger than 2 MB, switch to `wasm-pack build --profiling` then
+# strip with wasm-opt for finer control.

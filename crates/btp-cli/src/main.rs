@@ -18,6 +18,8 @@ use clap::{Parser, Subcommand};
 use std::fs;
 use std::path::PathBuf;
 
+mod conformance;
+
 #[derive(Parser)]
 #[command(name = "btpctl", version, about = "BTP protocol command-line tool")]
 struct Cli {
@@ -61,6 +63,27 @@ enum Cmd {
     /// Trust-bundle operations (anchor management).
     #[command(subcommand)]
     Trust(TrustCmd),
+    /// Run the BTP conformance test suite against the reference
+    /// implementation. Implementers running a non-reference
+    /// implementation should adapt the runner (`src/conformance.rs`)
+    /// to drive their own code instead. The suite + schemas live at
+    /// `crates/btp/tests/conformance/`.
+    Conformance {
+        /// Directory containing the suite (defaults to the bundled
+        /// location relative to the running binary).
+        #[arg(long)]
+        suite: Option<PathBuf>,
+        /// Write a machine-readable JSON report to this path.
+        #[arg(long)]
+        report: Option<PathBuf>,
+        /// Implementation name to record in the report. Default:
+        /// "btp reference implementation".
+        #[arg(long, default_value = "btp reference implementation")]
+        name: String,
+        /// Implementation version. Default: this crate's version.
+        #[arg(long)]
+        version: Option<String>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -827,6 +850,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         }
+        Cmd::Conformance { suite, report, name, version } => {
+            let suite = suite.unwrap_or_else(default_suite_path);
+            let version = version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
+            let summary = conformance::run(&suite, &name, &version, report.as_deref())?;
+            // Exit nonzero if any MUST failed or any vector was UNSUPPORTED.
+            if !summary.certified() {
+                eprintln!();
+                eprintln!("CONFORMANCE FAIL — see report for per-vector details");
+                std::process::exit(1);
+            }
+            println!();
+            println!("CONFORMANCE PASS — {} MUST-level vectors", summary.must_pass);
+        }
     }
     Ok(())
+}
+
+/// Locate the conformance suite. Tries, in order:
+/// 1. `$CARGO_MANIFEST_DIR/../btp/tests/conformance` (running from
+///    workspace via `cargo run`)
+/// 2. `./tests/conformance` (running from inside crates/btp)
+/// 3. `./crates/btp/tests/conformance` (running from workspace root)
+fn default_suite_path() -> std::path::PathBuf {
+    let candidates = [
+        // From workspace root.
+        std::path::PathBuf::from("crates/btp/tests/conformance"),
+        // From crates/btp itself.
+        std::path::PathBuf::from("tests/conformance"),
+        // From crates/btp-cli during `cargo run`.
+        std::path::PathBuf::from("../btp/tests/conformance"),
+    ];
+    for c in candidates {
+        if c.is_dir() {
+            return c;
+        }
+    }
+    // Last resort — assume workspace root layout. The runner will error
+    // cleanly if it isn't there.
+    std::path::PathBuf::from("crates/btp/tests/conformance")
 }

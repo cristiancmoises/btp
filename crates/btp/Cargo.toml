@@ -70,6 +70,12 @@ hex.workspace = true
 # Property-based testing (Session-G). Complements the Kani proofs in
 # `src/kani_proofs/`. Runs in regular `cargo test`.
 proptest = "=1.5.0"
+# Used by `tests/conformance_self.rs` to (re)generate the conformance
+# suite's JSON test vectors. The runtime `btp` crate doesn't depend on
+# serde_json directly — it uses ciborium for wire-format work — so
+# pulling it in only at dev-time keeps the prod build's surface
+# minimal.
+serde_json = { workspace = true }
 
 [lints.rust]
 unsafe_code = "forbid"

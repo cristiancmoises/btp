@@ -1,0 +1,14 @@
+{
+  "id": "doc.verify.tampered.001",
+  "level": "MUST",
+  "category": "document",
+  "spec_ref": "SPEC.md §5.4",
+  "description": "Implementation rejects a document with any single tampered byte in the signature region.",
+  "input": {
+    "operation": "verify",
+    "wire_file": "fixtures/doc_tampered_001.btp"
+  },
+  "expected": {
+    "verification": "INVALID"
+  }
+}

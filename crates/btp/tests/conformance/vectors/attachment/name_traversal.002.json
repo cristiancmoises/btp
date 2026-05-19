@@ -1,0 +1,17 @@
+{
+  "id": "attach.name.traversal.002",
+  "level": "MUST",
+  "category": "attachment",
+  "spec_ref": "SPEC-ATTACHMENTS-v0.7 §2.2",
+  "description": "AttachmentRef rejects name with path separator or escape: 'a/b.pdf'.",
+  "input": {
+    "operation": "construct_attachment_ref",
+    "name": "a/b.pdf",
+    "mime": "application/pdf",
+    "blake3_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "size": 100
+  },
+  "expected": {
+    "construction": "REJECTED"
+  }
+}

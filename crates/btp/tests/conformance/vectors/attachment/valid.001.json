@@ -1,0 +1,18 @@
+{
+  "id": "attach.valid.001",
+  "level": "MUST",
+  "category": "attachment",
+  "spec_ref": "SPEC-ATTACHMENTS-v0.7 §2.2",
+  "description": "Well-formed AttachmentRef with all fields in spec range constructs successfully.",
+  "input": {
+    "operation": "construct_attachment_ref",
+    "name": "report.pdf",
+    "mime": "application/pdf",
+    "blake3_hex": "abababababababababababababababababababababababababababababababab",
+    "size": 12345
+  },
+  "expected": {
+    "construction": "VALID",
+    "encoded_body_hex": "a4646e616d656a7265706f72742e706466646d696d656f6170706c69636174696f6e2f70646666626c616b65335820abababababababababababababababababababababababababababababababab6473697a65193039"
+  }
+}

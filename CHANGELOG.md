@@ -108,6 +108,70 @@ same risk profile as receiving the file via Signal, email, or USB.
   `btp-docker` build with `--locked` so the bundled lockfile is
   authoritative.
 
+### Added — Conformance test suite (closes v1.0 gate #6)
+
+The conformance suite promised in `TRADEMARK.md` is now real. This
+is the **first of the six v1.0 release gates** to fully close.
+
+- **`crates/btp/tests/conformance/`** — the suite directory.
+  29 normative test vectors at v0.7.0, distributed across four
+  categories:
+  - `signer/` (6 vectors): ML-DSA-87 public-key encoding, fingerprint
+    determinism, signature verification (valid / tampered / wrong
+    message / wrong pubkey).
+  - `document/` (4 vectors): full `.btp` envelope round trip including
+    multi-block documents and tamper detection.
+  - `wire/` (6 vectors): magic-byte enforcement, version-byte
+    enforcement, truncation rejection, empty input, single-byte input,
+    just-magic input.
+  - `attachment/` (13 vectors): well-formed construction, every
+    forbidden MIME (`application/javascript`, `text/html`,
+    `application/x-msdownload`, `application/x-ms-installer`,
+    `application/x-executable`), path-traversal in name (`..`, `/`,
+    `\`), oversize, zero-size, wrong-length hash, and full
+    allowlist coverage.
+- **`schema/vector.json`** + **`schema/report.json`** — JSON Schema
+  documents that vectors and conformance reports MUST satisfy.
+  Implementers validate their suite copies against these.
+- **`tests/conformance_self.rs`** — load-bearing self-test. Acts as
+  both the **vector generator** (run with `BTP_REGEN_VECTORS=1`) and
+  the **drift detector** (default mode: re-derives every vector from
+  the reference implementation and fails CI if anything has changed).
+  This means the suite cannot silently fall out of sync with the
+  implementation it's testing.
+- **`btpctl conformance`** — runner subcommand for the reference
+  implementation. Run with `cargo run -p btp-cli -- conformance
+  --report report.json` to produce a publishable conformance report.
+  Output: per-vector PASS/FAIL/SKIP/UNSUPPORTED line on stdout plus
+  a JSON report matching `schema/report.json`. Exit code is `0` only
+  if every MUST-level vector passes AND none are UNSUPPORTED.
+- **`crates/btp-cli/src/conformance.rs`** — runner implementation.
+  Roughly 470 lines of Rust with per-category dispatch handlers.
+  Implementers writing a non-reference implementation should use this
+  file as the canonical template: load the same JSON vectors, call
+  their own code, emit the same report schema.
+
+**Reference implementation result at v0.7.0: 29/29 MUST-level vectors
+pass. Certified: YES.** This is the implementation's own conformance
+result against its own suite — not a meaningful test of the
+implementation (the self-test catches drift instead), but a
+demonstration that the runner + schema work end to end.
+
+### v1.0 release gates status
+
+With the conformance suite shipped, the six gates now stand at:
+
+| # | Gate | Status |
+|---|------|--------|
+| 1 | Recruit ≥5 witnesses across ≥3 jurisdictions | OPEN (operational) |
+| 2 | Submit IANA DNS RRTYPE request | OPEN (formal) |
+| 3 | 14 consecutive clean nights of fuzzing | OPEN (calendar) |
+| 4 | Independent reproducible-build verification | OPEN (third party) |
+| 5 | External security audit | OPEN (engage auditor) |
+| 6 | Conformance suite published + 1 non-ref impl passing | **HALF CLOSED**: suite shipped; awaiting first non-reference implementation to certify |
+
+Five operational gates remain. None is code-shaped.
+
 ### Documentation cleanup
 - **`BTP-AUDIT-PER-SPRINT.md` renamed to `BTP-AUDIT.md`** — short,
   canonical filename. All cross-references updated.
@@ -121,6 +185,84 @@ same risk profile as receiving the file via Signal, email, or USB.
   purpose: README, CHANGELOG, SECURITY, TRADEMARK, DEPLOYMENT,
   SPEC + 5 SPEC-* addenda, THREAT-MODEL, BTP-AUDIT, FORMAL-VERIFICATION,
   SECURITY-VERIFICATION, IANA-RR-TYPE-REQUEST.
+
+### Added — Python SDK (`btplib`)
+
+- **`crates/btplib-python/`** — official Python bindings for the BTP
+  reference implementation, published to PyPI as `btplib`. Built with
+  PyO3 + maturin; ships as `abi3-py38` wheels so one wheel works for
+  Python 3.8 through 3.13+ on a given platform.
+- **Zero re-implementation of cryptography.** The Python module is a
+  thin façade over `crates/btp`; every signature/hash operation goes
+  through the audited Rust code path. No Python-side cryptographic
+  primitives, no Python-side parsers — the supply-chain attack surface
+  for the wheel is exactly the supply-chain attack surface for the
+  Rust crate, plus PyO3 itself.
+- **Surface:** `btplib.Signer`, `btplib.Document`, `btplib.AttachmentRef`,
+  `btplib.BlockType`, `btplib.attachment_block(...)`, plus the
+  `BTPError` / `BTPSignatureError` / `BTPDocumentError` /
+  `BTPAttachmentError` exception hierarchy and the SPEC constants
+  (`MAX_ATTACHMENT_BYTES`, `ALLOWED_ATTACHMENT_MIMES`, etc.).
+- **21 pytest cases** mirror the Rust attachment-test surface and pass
+  end-to-end: build → encode → decode → verify with a real ML-DSA-87
+  signature, plus all the spec-rejection cases (forbidden MIME,
+  oversize, path traversal in filename, zero size, wrong hash length).
+- **End-to-end `examples/quickstart.py`** signs a document with a PDF
+  attachment and writes the on-disk layout btpd expects
+  (`out/index.btp` + `out/_a/<hash>`). Output is byte-compatible with
+  the v0.7 docker stack.
+- **`btplib-0.7.0-cp38-abi3-manylinux_2_34_x86_64.whl`** (382 KB) and
+  **`btplib-0.7.0.tar.gz`** sdist (168 KB) built and verified.
+
+### Added — JavaScript / WebAssembly SDK (`btplib`)
+
+- **`crates/btplib-js/`** — official JavaScript SDK for Node and
+  browsers, published to npm as `btplib`. Built with `wasm-pack` +
+  `wasm-bindgen` on top of `crates/btp`. Same zero-re-implementation
+  posture as the Python SDK: every cryptographic operation runs
+  inside the audited Rust code path, compiled to WebAssembly.
+- **Surface mirrors the Python SDK:** `Signer`, `Document`,
+  `AttachmentRef`, `BlockType` (frozen object), `attachmentBlock(...)`,
+  `verifyRaw(...)`, and the `BTPError` / `BTPSignatureError` /
+  `BTPDocumentError` / `BTPAttachmentError` JS error classes
+  (distinguished via the standard `err.name` idiom).
+- **Two build targets:** `pkg-node/` (Node ≥ 19, CommonJS-compatible)
+  and `pkg-web/` (browsers, ES modules, requires `await init()`
+  before first use). Both ship full TypeScript type declarations
+  (`.d.ts`) so downstream TS projects get IntelliSense.
+- **WebAssembly size:** ~321 KB per target without `wasm-opt`,
+  ~260 KB with it.
+- **18 Node smoke tests pass** covering signer generate, keypair
+  round-trip, document build → encode → decode → verify, tampered
+  wire detection, attachment construction, all attachment validation
+  paths (forbidden MIME, HTML MIME, path traversal, oversize, zero
+  size, wrong hash length), document with attachment round-trip,
+  empty-attachment-list case, allowlist coverage of common MIME
+  types, and constants matching spec.
+- **End-to-end `examples/quickstart.mjs`** produces a 7,772-byte
+  signed document byte-compatible with the Python SDK and the
+  `btpctl` CLI, including the `out/_a/<hash>` blob layout.
+- **`wasm_clock` module** added to `crates/btp/`: a small
+  `cfg(target_arch = "wasm32")` shim that exposes a process-wide
+  `AtomicU64` so the JS wrapper can set the wall clock immediately
+  before each `Document::build` call. `wasm32-unknown-unknown` has
+  no `SystemTime::now()`; this shim is the cleanest way to keep the
+  `created_unix` manifest field meaningful in WebAssembly without
+  touching the `btp` crate's native API. Compiles to a no-op on
+  non-wasm targets; native tests remain 204/204 passing.
+
+The JS SDK respects the existing license + trademark posture:
+**Apache-2.0** for the code, "BTP" name protected by `TRADEMARK.md`.
+Like the Python SDK, this wheel passes the conformance check
+automatically because it *is* the reference implementation
+underneath.
+
+The SDK respects the existing license + trademark posture:
+**Apache-2.0** for the code, "BTP" name protected by `TRADEMARK.md`.
+Nominative use ("a Python SDK for BTP") is fine. Other-language
+re-implementations of BTP must pass the conformance suite to use
+the BTP name; this Python wheel does, because it IS the reference
+implementation underneath.
 
 ---
 

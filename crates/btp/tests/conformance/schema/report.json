@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://btp.securityops.co/conformance/schema/report-v0.7.0.json",
+  "title": "BTP Conformance Report v0.7.0",
+  "description": "Output format produced by the conformance runner. Implementations submit this JSON when claiming certification per TRADEMARK.md.",
+  "type": "object",
+  "required": ["suite_version", "implementation", "summary", "results"],
+  "additionalProperties": false,
+  "properties": {
+    "suite_version": {
+      "type": "string",
+      "pattern": "^v\\d+\\.\\d+\\.\\d+$",
+      "description": "Version of the conformance suite the report was produced against. Example: 'v0.7.0'."
+    },
+    "suite_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Git commit SHA of the suite at the time of the run. Lets reviewers reproduce against the exact vectors."
+    },
+    "implementation": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name":     { "type": "string", "description": "Name of the implementation under test." },
+        "version":  { "type": "string", "description": "Version of the implementation." },
+        "language": { "type": "string", "description": "Primary language. Informational only." },
+        "url":      { "type": "string", "format": "uri", "description": "Project homepage or repository." }
+      }
+    },
+    "runner": {
+      "type": "object",
+      "properties": {
+        "name":    { "type": "string" },
+        "version": { "type": "string" },
+        "host":    { "type": "string", "description": "Host info, e.g. 'Linux 6.1 x86_64'. Informational." }
+      }
+    },
+    "started_at":  { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "summary": {
+      "type": "object",
+      "required": ["total", "must_pass", "must_fail", "should_pass", "should_fail", "skipped"],
+      "properties": {
+        "total":         { "type": "integer", "minimum": 0 },
+        "must_pass":     { "type": "integer", "minimum": 0 },
+        "must_fail":     { "type": "integer", "minimum": 0 },
+        "should_pass":   { "type": "integer", "minimum": 0 },
+        "should_fail":   { "type": "integer", "minimum": 0 },
+        "may_pass":      { "type": "integer", "minimum": 0 },
+        "may_fail":      { "type": "integer", "minimum": 0 },
+        "skipped":       { "type": "integer", "minimum": 0 },
+        "unsupported":   { "type": "integer", "minimum": 0 },
+        "certified":     {
+          "type": "boolean",
+          "description": "True iff must_fail == 0 AND unsupported == 0. Certification gate."
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["vector_id", "level", "outcome"],
+        "properties": {
+          "vector_id": { "type": "string" },
+          "level":     { "enum": ["MUST", "SHOULD", "MAY"] },
+          "outcome":   {
+            "enum": ["PASS", "FAIL", "SKIP", "UNSUPPORTED"],
+            "description": "PASS = behaviour matched. FAIL = behaviour diverged from spec. SKIP = vector explicitly skipped (deprecated, etc). UNSUPPORTED = implementation declared the feature out of scope — fails MUST gate."
+          },
+          "elapsed_ms": { "type": "number", "minimum": 0 },
+          "diagnostic": {
+            "type": "string",
+            "description": "Human-readable explanation for non-PASS outcomes."
+          }
+        }
+      }
+    }
+  }
+}

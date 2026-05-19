@@ -1,0 +1,17 @@
+{
+  "id": "attach.mime.forbidden.002",
+  "level": "MUST",
+  "category": "attachment",
+  "spec_ref": "SPEC-ATTACHMENTS-v0.7 §5",
+  "description": "AttachmentRef construction rejects forbidden MIME type 'text/html'.",
+  "input": {
+    "operation": "construct_attachment_ref",
+    "name": "evil.bin",
+    "mime": "text/html",
+    "blake3_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "size": 100
+  },
+  "expected": {
+    "construction": "REJECTED"
+  }
+}

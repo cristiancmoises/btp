@@ -1,5 +1,12 @@
 # BTP — Berkeley Transport Protocol
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20278231.svg)](https://doi.org/10.5281/zenodo.20278231)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
+[![Spec: CC-BY-4.0](https://img.shields.io/badge/spec-CC--BY--4.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![Status: pre-1.0](https://img.shields.io/badge/status-pre--1.0-yellow.svg)]()
+[![Tests: 204/204](https://img.shields.io/badge/tests-204%2F204-brightgreen.svg)]()
+[![Conformance: 29/29](https://img.shields.io/badge/conformance-29%2F29-brightgreen.svg)]()
+
 > A clean-break post-quantum successor to HTTP+TLS.
 > Maintained by Cristian Cezar Moisés.
 > Part of the SecurityOps ecosystem.
@@ -17,7 +24,7 @@
 
 ---
 
-**Status:** Reference implementation, **v0.5-hardened**. **353 tests green** (150 + 187 lib + 8 property × 256 cases = 2048 random executions), **0 warnings, 0 `unsafe`** in btp core. 28 audit findings closed across 3 components, 12-layer verification framework operational, 6 Kani formal proofs of crypto invariants. Ready for external review; the Android app is in beta. See [`SECURITY-VERIFICATION.md`](./SECURITY-VERIFICATION.md) for the verification framework, [`DEPLOYMENT.md`](./DEPLOYMENT.md) for VPS deployment, [`BTP-AUDIT.md`](./BTP-AUDIT.md) for the per-sprint audit narrative, and [`THREAT-MODEL.md`](./THREAT-MODEL.md) for the adversary model.
+**Status:** Reference implementation, **v0.7.0** (pre-1.0). **204/204 library tests green**, **21/21 Python SDK tests green**, **18/18 JS/WASM SDK tests green**, **29/29 conformance MUST-level vectors passing**. **0 warnings, 0 `unsafe`** in `crates/btp/` safety-critical paths. 46 documented audit sprints with **0 CRITICAL, 0 HIGH, 0 unmitigated MEDIUM, 0 unmitigated LOW** findings. The wire format and document format are stable and conformance-tested. The whitepaper is on Zenodo with [DOI 10.5281/zenodo.20278231](https://doi.org/10.5281/zenodo.20278231). Of the six v1.0 release gates, one (conformance suite published) is now half-closed; the remaining five are operational rather than implementation work — see [`BTP-AUDIT.md`](./BTP-AUDIT.md). See [`SECURITY-VERIFICATION.md`](./SECURITY-VERIFICATION.md) for the verification framework, [`DEPLOYMENT.md`](./DEPLOYMENT.md) for VPS deployment, [`BTP-AUDIT.md`](./BTP-AUDIT.md) for the per-sprint audit narrative, and [`THREAT-MODEL.md`](./THREAT-MODEL.md) for the adversary model.
 
 > **In Code We Trust.**
 
@@ -90,8 +97,12 @@ btp/
 │   ├── btp-witness/                witness daemon (cosigning server)
 │   ├── btpd/     →  btpd           reference origin daemon
 │   ├── btpview/  →  btpview        terminal renderer (lightweight)
-│   └── btpview-gui/ → btpview-gui  desktop graphical client (Tauri, ~10 MB
-│                                    binary, Linux/macOS/Windows)
+│   ├── btpview-gui/ → btpview-gui  desktop graphical client (Tauri, ~10 MB
+│   │                                binary, Linux/macOS/Windows)
+│   └── btplib-python/             official Python SDK (PyO3 bindings,
+│                                    published to PyPI as `btplib`)
+│   └── btplib-js/                  official JavaScript / WebAssembly SDK
+│                                    (wasm-bindgen, published to npm as `btplib`)
 ├── btp-stack/                       turnkey Docker deployment for hosting a
 │                                    BTP origin (btpd + portal). See its own
 │                                    README for the 5-minute deploy guide.
@@ -255,7 +266,7 @@ Full treatment in [`THREAT-MODEL.md`](./THREAT-MODEL.md).
 
 ---
 
-## Audit posture (end of sprint 76)
+## Audit posture (v0.7.0)
 
 | Severity | Open | Closed |
 |---|---:|---:|
@@ -265,7 +276,7 @@ Full treatment in [`THREAT-MODEL.md`](./THREAT-MODEL.md).
 | LOW | 5 | 7 |
 | INFO | 0 | 9 |
 
-All open LOWs are documented design choices, operational items (e.g. IANA assignment pending), or external dependencies. The per-sprint narrative is in [`BTP-AUDIT.md`](./BTP-AUDIT.md).
+All open LOWs are documented design choices, operational items (e.g. IANA assignment pending), or external dependencies. The per-sprint narrative — covering 46+ documented sprints across the codebase — is in [`BTP-AUDIT.md`](./BTP-AUDIT.md).
 
 ---
 
@@ -278,6 +289,9 @@ The remaining work is operational, not implementation:
 - Run the nightly fuzz workflow 14 consecutive nights with zero new findings
 - Independent reproducible-build verification by a third party
 - External security audit (see [`BTP-AUDIT.md`](./BTP-AUDIT.md) for the per-sprint audit trail covering the work to date)
+- **First non-reference implementation to certify against the conformance suite** ([`crates/btp/tests/conformance/`](./crates/btp/tests/conformance/) — suite published, 29 normative test vectors; the reference implementation passes 29/29 MUST-level)
+
+Of these six gates, only the last is partially closed (the suite itself is shipped). The other five are operational — recruitment, formal submissions, calendar time, third-party verification, and engaging an auditor — and cannot be closed by additional implementation effort.
 
 ---
 
@@ -303,6 +317,35 @@ For trademark licensing, conformance certification, or general inquiries: <sac@s
 - **Zupt** (compression codec — separate repository) — keeps its existing license.
 
 The license difference is intentional: BTP is a protocol meant for wide adoption, so permissive. Evelin is an implementation of standardized PQ primitives, so AGPL gates commercial users into the dual-licensing conversation.
+
+---
+
+## Citation
+
+If you use BTP in academic or technical writing, please cite the whitepaper:
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20278231.svg)](https://doi.org/10.5281/zenodo.20278231)
+
+The v0.7.0 whitepaper is published on Zenodo with permanent DOI **[10.5281/zenodo.20278231](https://doi.org/10.5281/zenodo.20278231)**.
+
+```bibtex
+@misc{moises2026btp,
+  author    = {Mois{\'e}s, Cristian Cezar},
+  title     = {{Berkeley Transport Protocol (BTP): A Post-Quantum
+                Application Substrate with Witness-Anchored Identity}},
+  year      = {2026},
+  publisher = {Zenodo},
+  version   = {v0.7.0},
+  doi       = {10.5281/zenodo.20278231},
+  url       = {https://doi.org/10.5281/zenodo.20278231}
+}
+```
+
+Plain-text:
+
+> Moisés, C. C. (2026). *Berkeley Transport Protocol (BTP): A Post-Quantum Application Substrate with Witness-Anchored Identity* (v0.7.0). Zenodo. https://doi.org/10.5281/zenodo.20278231
+
+The whitepaper text is CC-BY 4.0; the reference implementation is Apache-2.0. The "BTP" name remains a registered trademark of Security Ops — see [TRADEMARK.md](./TRADEMARK.md).
 
 ---
 

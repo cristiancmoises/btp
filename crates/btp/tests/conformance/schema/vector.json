@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://btp.securityops.co/conformance/schema/vector-v0.7.0.json",
+  "title": "BTP Conformance Test Vector v0.7.0",
+  "description": "Schema that every test vector in vectors/<category>/ MUST satisfy.",
+  "type": "object",
+  "required": ["id", "level", "category", "spec_ref", "description", "input", "expected"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z]+(\\.[a-z0-9_]+)*\\.\\d{3}$",
+      "description": "Stable identifier. Format: <category>.<area>[.<subarea>].<3-digit-sequence>. Example: doc.encode.001, attach.mime.forbidden.002."
+    },
+    "level": {
+      "type": "string",
+      "enum": ["MUST", "SHOULD", "MAY"],
+      "description": "RFC 2119 level. MUST gates certification. SHOULD/MAY are reported only."
+    },
+    "category": {
+      "type": "string",
+      "enum": ["signer", "document", "wire", "attachment"],
+      "description": "Top-level category. Matches the vectors/<category>/ directory."
+    },
+    "spec_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Normative reference. Example: 'SPEC.md §5.2' or 'SPEC-ATTACHMENTS-v0.7 §2.2'."
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Single sentence stating what this vector tests."
+    },
+    "deprecated": {
+      "type": "boolean",
+      "description": "If true, the vector remains in the suite for historical record but is not exercised in certification runs. Once a vector is published it MUST NOT be removed; it may only be deprecated."
+    },
+    "deprecation_reason": {
+      "type": "string",
+      "description": "Required if deprecated=true."
+    },
+    "input": {
+      "type": "object",
+      "description": "Category-specific input. See each category's README for the shape."
+    },
+    "expected": {
+      "type": "object",
+      "description": "Category-specific expected output. See each category's README for the shape."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional human-readable notes — rationale, related vectors, history."
+    }
+  }
+}

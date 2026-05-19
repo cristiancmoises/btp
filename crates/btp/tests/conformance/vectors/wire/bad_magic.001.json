@@ -1,0 +1,15 @@
+{
+  "id": "wire.bad_magic.001",
+  "level": "MUST",
+  "category": "wire",
+  "spec_ref": "SPEC.md §3.1",
+  "description": "Implementation rejects input that doesn't begin with the BTP magic bytes (b'BTP\\x01').",
+  "input": {
+    "operation": "decode_expect_error",
+    "wire_file": "fixtures/wire_bad_magic_001.btp"
+  },
+  "expected": {
+    "decode_result": "ERROR",
+    "error_class_contains": "BadDocument"
+  }
+}

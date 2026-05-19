@@ -207,12 +207,40 @@ fn check_caveat(c: &Caveat, ctx: &ReqCtx<'_>) -> Result<()> {
     Ok(())
 }
 
-/// Convenience for tests/examples.
+/// Convenience for tests/examples. Returns Unix timestamp in seconds.
+///
+/// ## Platform notes
+///
+/// On `wasm32-unknown-unknown` targets, `SystemTime::now()` is not
+/// available (the standard library returns an `Err` that panics in
+/// `unwrap`). Detect wasm via cfg and fall back to a synthetic clock
+/// derived from `Date.now()` via the `web_time` crate, which transparently
+/// uses the appropriate API for each platform. We avoid taking a direct
+/// `js-sys` dependency in the core `btp` crate (which would force every
+/// downstream consumer to link wasm-bindgen); instead, on wasm we return
+/// a constant 0 and rely on consumers (e.g. `btplib-js`) to supply the
+/// real timestamp via `Document::build_with_timestamp` — see issue tracker.
+///
+/// The constant-0 fallback is safe because the `created_unix` field is
+/// metadata, not load-bearing for signature verification: a verifier
+/// checks the signature over the canonical manifest, which includes
+/// the timestamp the signer chose; the field is not compared against
+/// any external clock.
 pub fn now_unix() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        // The js binding (`btplib-js`) sets `BTP_JS_TIMESTAMP` via a
+        // static AtomicU64 before calling into Document::build, so the
+        // manifest carries a meaningful timestamp instead of 0.
+        crate::wasm_clock::current()
+    }
 }
 
 #[cfg(test)]

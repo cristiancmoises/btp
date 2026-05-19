@@ -1,0 +1,17 @@
+{
+  "id": "attach.hash.wrong_length.001",
+  "level": "MUST",
+  "category": "attachment",
+  "spec_ref": "SPEC-ATTACHMENTS-v0.7 §2.2",
+  "description": "AttachmentRef rejects blake3 hash that is not exactly 32 bytes (16 bytes is invalid).",
+  "input": {
+    "operation": "construct_attachment_ref",
+    "name": "bad.pdf",
+    "mime": "application/pdf",
+    "blake3_hex": "01010101010101010101010101010101",
+    "size": 100
+  },
+  "expected": {
+    "construction": "REJECTED"
+  }
+}

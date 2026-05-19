@@ -1,0 +1,14 @@
+{
+  "id": "wire.just_magic.001",
+  "level": "MUST",
+  "category": "wire",
+  "spec_ref": "SPEC.md §3.1",
+  "description": "Implementation rejects input that is JUST the magic bytes with no body.",
+  "input": {
+    "operation": "decode_expect_error",
+    "wire_file": "fixtures/wire_garbage_4byte.btp"
+  },
+  "expected": {
+    "decode_result": "ERROR"
+  }
+}

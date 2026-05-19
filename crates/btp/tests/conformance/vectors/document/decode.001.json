@@ -1,0 +1,24 @@
+{
+  "id": "doc.decode.001",
+  "level": "MUST",
+  "category": "document",
+  "spec_ref": "SPEC.md §5",
+  "description": "Implementation decodes a valid signed document and reports title, lang, fingerprint, and blocks.",
+  "input": {
+    "operation": "decode",
+    "wire_file": "fixtures/doc_decode_001.btp"
+  },
+  "expected": {
+    "title": "Conformance: hello",
+    "lang": "en",
+    "fingerprint_hex": "edcfb12177ecfc3701bd1e6df56e71c7ab7f76ba544be6a5f15f801ab2b675ba",
+    "blocks_count": 1,
+    "blocks": [
+      {
+        "kind": "TextMarkdown",
+        "kind_tag": 1,
+        "body_hex": "23204869"
+      }
+    ]
+  }
+}

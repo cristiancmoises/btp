@@ -53,6 +53,7 @@ pub mod transport;
 pub mod trust;
 pub mod url;
 pub mod varint;
+pub mod wasm_clock;
 pub mod witness;
 
 // Kani formal-verification proofs. Compiled only under `cargo kani`.

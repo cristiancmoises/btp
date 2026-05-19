@@ -1,0 +1,27 @@
+{
+  "id": "doc.decode.multi.001",
+  "level": "MUST",
+  "category": "document",
+  "spec_ref": "SPEC.md §5.3",
+  "description": "Implementation decodes a document with multiple blocks preserving order.",
+  "input": {
+    "operation": "decode",
+    "wire_file": "fixtures/doc_multi_001.btp"
+  },
+  "expected": {
+    "title": "Conformance: multi-block",
+    "blocks_count": 2,
+    "blocks": [
+      {
+        "kind": "TextPlain",
+        "kind_tag": 0,
+        "body_hex": "706c61696e207465787420626f6479"
+      },
+      {
+        "kind": "TextMarkdown",
+        "kind_tag": 1,
+        "body_hex": "23204d61726b646f776e0a0a426f64792e"
+      }
+    ]
+  }
+}

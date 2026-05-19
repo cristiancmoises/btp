@@ -1,0 +1,14 @@
+{
+  "id": "doc.verify.001",
+  "level": "MUST",
+  "category": "document",
+  "spec_ref": "SPEC.md §5.4",
+  "description": "Implementation accepts a well-formed signed document's signature as VALID.",
+  "input": {
+    "operation": "verify",
+    "wire_file": "fixtures/doc_decode_001.btp"
+  },
+  "expected": {
+    "verification": "VALID"
+  }
+}

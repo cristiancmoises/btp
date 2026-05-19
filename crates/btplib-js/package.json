@@ -1,0 +1,58 @@
+{
+  "name": "btplib",
+  "version": "0.7.0",
+  "description": "JavaScript / WebAssembly bindings for BTP (Berkeley Transport Protocol) — post-quantum signed documents.",
+  "type": "module",
+  "main": "./pkg-node/btplib.js",
+  "module": "./pkg-web/btplib.js",
+  "exports": {
+    ".": {
+      "node": "./pkg-node/btplib.js",
+      "browser": "./pkg-web/btplib.js",
+      "default": "./pkg-node/btplib.js"
+    },
+    "./node": "./pkg-node/btplib.js",
+    "./web": "./pkg-web/btplib.js",
+    "./wrapper": "./js/btplib.mjs"
+  },
+  "types": "./pkg-node/btplib.d.ts",
+  "files": [
+    "pkg-node/",
+    "pkg-web/",
+    "js/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build:node": "wasm-pack build --release --target nodejs --out-dir pkg-node --out-name btplib",
+    "build:web":  "wasm-pack build --release --target web    --out-dir pkg-web  --out-name btplib",
+    "build":      "npm run build:node && npm run build:web",
+    "test":       "node tests/test_btplib.mjs"
+  },
+  "keywords": [
+    "btp",
+    "berkeley-transport-protocol",
+    "post-quantum",
+    "ml-dsa",
+    "ml-kem",
+    "cryptography",
+    "blake3",
+    "signed-documents",
+    "wasm",
+    "webassembly"
+  ],
+  "author": "Cristian Cezar Moisés <sac@securityops.co>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://git.securityops.co/cristiancmoises/btp.git",
+    "directory": "crates/btplib-js"
+  },
+  "bugs": {
+    "url": "https://git.securityops.co/cristiancmoises/btp/issues"
+  },
+  "homepage": "https://btp.securityops.co",
+  "engines": {
+    "node": ">=19"
+  }
+}

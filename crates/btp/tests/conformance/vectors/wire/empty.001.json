@@ -1,0 +1,14 @@
+{
+  "id": "wire.empty.001",
+  "level": "MUST",
+  "category": "wire",
+  "spec_ref": "SPEC.md §3",
+  "description": "Implementation rejects empty input without panicking.",
+  "input": {
+    "operation": "decode_expect_error",
+    "wire_file": "fixtures/wire_empty.btp"
+  },
+  "expected": {
+    "decode_result": "ERROR"
+  }
+}

@@ -1,0 +1,71 @@
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "btplib"
+# Mirrors the workspace version in btp/Cargo.toml. When that bumps, this
+# must bump in lockstep — see release-checklist below.
+version = "0.7.0"
+description = "Python bindings for BTP (Berkeley Transport Protocol) — post-quantum signed documents."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Cristian Cezar Moisés", email = "sac@securityops.co" },
+]
+keywords = [
+    "btp", "berkeley-transport-protocol", "post-quantum", "ml-dsa", "ml-kem",
+    "cryptography", "blake3", "signed-documents",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Internet",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+requires-python = ">=3.8"
+# No runtime Python dependencies — the wheel ships a self-contained
+# native extension built from the audited Rust implementation. Adding
+# Python-side dependencies would expand the supply-chain attack surface
+# for what is, by design, a cryptographic library.
+dependencies = []
+
+[project.optional-dependencies]
+# `pip install btplib[dev]` for contributors.
+dev = [
+    "pytest>=7.0",
+    "maturin>=1.5",
+]
+
+[project.urls]
+Homepage      = "https://btp.securityops.co"
+Repository    = "https://git.securityops.co/cristiancmoises/btp"
+Documentation = "https://git.securityops.co/cristiancmoises/btp/src/branch/main/crates/btplib-python/README.md"
+Changelog     = "https://git.securityops.co/cristiancmoises/btp/src/branch/main/CHANGELOG.md"
+Issues        = "https://git.securityops.co/cristiancmoises/btp/issues"
+
+[tool.maturin]
+# Module name = name under which `import btplib` works.
+module-name = "btplib._native"
+# Build the abi3 wheel: one wheel works for Python 3.8+ on a given
+# platform, rather than one wheel per Python minor version. Halves
+# our release matrix.
+features = ["pyo3/extension-module", "pyo3/abi3-py38"]
+# Where the importable Python package lives (the pure-Python wrapper
+# that re-exports the native module).
+python-source = "python"
+# Strip debug symbols from release wheels for smaller downloads.
+strip = true
