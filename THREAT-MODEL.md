@@ -575,5 +575,5 @@ suggests they've found something worth a sprint.
 
 ---
 
-*BTP — Berkeley Transport Protocol. Reference implementation: Apache-2.0. Specification: CC-BY 4.0. "BTP" is a registered trademark of Security Ops.
+*BTP — Berkeley Transport Protocol. Reference implementation: Apache-2.0. Specification: CC-BY 4.0. "BTP" is a Security Ops project.
 In Code We Trust.*
