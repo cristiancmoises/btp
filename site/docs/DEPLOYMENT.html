@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BTP VPS Deployment Guide — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="DEPLOYMENT.html" class="current">Deployment</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>BTP VPS Deployment Guide</h1>
+<p>This document is the canonical guide for deploying BTP on a Linux VPS. It covers single-host and multi-host deployments, hardening, observability, backup, and disaster recovery.</p>
+<p><strong>Target audience:</strong> systems engineers deploying BTP on Debian 12 or Ubuntu 24.04 LTS, behind a TLS-terminating reverse proxy.</p>
+<p><strong>Estimated time:</strong> 30 minutes for a single-host deployment.</p>
+<hr>
+<h2>Architecture</h2>
+<p>A complete BTP trust loop has four components:</p>
+<pre><code>                     ┌─────────────────────┐
+                     │  Clients (browsers, │
+                     │  Android app, CLI)  │
+                     └──────────┬──────────┘
+                                │
+                       HTTPS / BTP wire
+                                │
+              ┌─────────────────┴──────────────────┐
+              │                                    │
+              │           Nginx (TLS)              │
+              │     defense-in-depth wrapper       │
+              │                                    │
+              └─────┬─────────┬──────────┬─────────┘
+                    │         │          │
+                    ▼         ▼          ▼
+              ┌─────────┐ ┌─────────┐ ┌─────────────┐
+              │  btpd   │ │ gateway │ │ btp-log-op  │
+              │  :4434  │ │  :8088  │ │   :8443     │
+              └─────────┘ └─────────┘ └──────┬──────┘
+                                             │
+                                       cosign HTTP POST
+                                             │
+                                  ┌──────────┴──────────┐
+                                  ▼          ▼          ▼
+                              ┌──────┐  ┌──────┐  ┌──────┐
+                              │ w1   │  │ w2   │  │ w3   │
+                              │:9443 │  │:9444 │  │:9445 │
+                              └──────┘  └──────┘  └──────┘
+                              (independently operated)</code></pre>
+<p>For production, the witnesses MUST be hosted by parties independent of the log operator. Hosting all three on the same VPS defeats the trust property.</p>
+<p>For development/staging, all four components can co-exist on a single host using different ports.</p>
+<hr>
+<h2>Single-host deployment (development / staging)</h2>
+<h3>1. Provision the VPS</h3>
+<p>Recommended specs:</p>
+<ul><li>2 vCPU</li><li>4 GB RAM</li><li>40 GB disk</li><li>Debian 12 or Ubuntu 24.04 LTS</li><li>Public IPv4 + IPv6</li><li>Open ports: 22 (ssh), 80 (HTTP→HTTPS), 443 (HTTPS)</li></ul>
+<h3>2. DNS records</h3>
+<p>Point the following to your VPS:</p>
+<pre><code>btp.example.com       A     203.0.113.10
+btp.example.com       AAAA  2001:db8::1
+gw.btp.example.com    A     203.0.113.10
+log.btp.example.com   A     203.0.113.10
+w1.btp.example.com    A     203.0.113.10</code></pre>
+<h3>3. Clone and install</h3>
+<pre><code>ssh root@btp.example.com
+apt update &amp;&amp; apt install -y git
+git clone https://git.securityops.com.br/cristiancmoises/btp /opt/btp
+cd /opt/btp
+./deploy/install.sh</code></pre>
+<p>The install script:</p>
+<ol><li>Installs Rust if missing</li><li>Builds release binaries (~5 min)</li><li>Creates <code>btpd</code>, <code>btp-witness</code>, <code>btp-log</code> system users</li><li>Installs binaries to <code>/usr/local/bin</code></li><li>Installs man pages to <code>/usr/local/share/man</code></li><li>Installs systemd units to <code>/etc/systemd/system</code></li><li>Configures nginx if installed</li><li>Starts services</li></ol>
+<p>Verify:</p>
+<pre><code>systemctl status btpd btp-witness btp-log-operator
+man btpd
+curl http://127.0.0.1:4434/health</code></pre>
+<h3>4. TLS certificates</h3>
+<pre><code>apt install -y certbot python3-certbot-nginx
+certbot --nginx \
+    -d btp.example.com \
+    -d gw.btp.example.com \
+    -d log.btp.example.com \
+    -d w1.btp.example.com \
+    --agree-tos --email admin@example.com --non-interactive</code></pre>
+<p>Certbot auto-renews via the systemd timer; verify:</p>
+<pre><code>systemctl status certbot.timer
+certbot certificates</code></pre>
+<h3>5. Publish a document</h3>
+<pre><code>btpctl genkey &gt; /tmp/identity.txt
+SK=$(grep '^sk=' /tmp/identity.txt | cut -d= -f2-)
+PK=$(grep '^pk=' /tmp/identity.txt | cut -d= -f2-)
+
+echo "Hello, world." &gt; /tmp/hello.txt
+btpctl doc new "Welcome" en \
+    --add-block "TextPlain:/tmp/hello.txt" \
+    "$SK" "$PK" \
+    &gt; /var/lib/btpd/index.btp
+chown btpd:btpd /var/lib/btpd/index.btp
+
+systemctl reload btpd</code></pre>
+<p>Verify externally:</p>
+<pre><code>btpctl fetch btp://btp.example.com/index | btpctl doc verify /dev/stdin</code></pre>
+<hr>
+<h2>Multi-host production deployment</h2>
+<p>For production, the four components should be on separate hosts under separate administrative authority:</p>
+<ul><li><strong>Host A</strong> (origin operator): runs <code>btpd</code> and the website</li><li><strong>Host B</strong> (log operator): runs <code>btp-log-operator</code></li><li><strong>Hosts C, D, E</strong> (witnesses): one <code>btp-witness</code> each, in different</li></ul>
+<p>  jurisdictions if possible</p>
+<h3>Witness key distribution</h3>
+<p>Each witness generates its own ML-DSA-87 key at first start. The public key must be communicated out-of-band to:</p>
+<ol><li>The log operator (<code>--known-operator</code> arg)</li><li>The clients (via the trust bundle)</li></ol>
+<pre><code># On each witness host:
+cat /etc/btp-witness/pubkey.hex
+# Send to log operator + publish on witness's website</code></pre>
+<h3>Operator → witness submission</h3>
+<p>The operator submits new STHs to each registered witness:</p>
+<pre><code># On operator host:
+systemctl edit btp-log-operator
+# Add:
+#   ExecStart=
+#   ExecStart=/usr/local/bin/btp-log-operator \
+#       --bind 127.0.0.1:8443 \
+#       --key /etc/btp-log/key.bin \
+#       --tree /var/lib/btp-log \
+#       --witness https://w1.example.com \
+#       --witness https://w2.example.com \
+#       --witness https://w3.example.com \
+#       --witness-threshold 2</code></pre>
+<h3>Trust bundle distribution</h3>
+<p>Clients fetch a trust bundle to anchor verification:</p>
+<pre><code>btpctl trust fetch-anchor \
+    --operator https://log.example.com \
+    --witness  https://w1.example.com \
+    --witness  https://w2.example.com \
+    --witness  https://w3.example.com \
+    --threshold 2 \
+    --origin btp.example.com \
+    --out /etc/btpd/trust-bundle.json</code></pre>
+<p>This bundle should be:</p>
+<ol><li>Cached locally on each client</li><li>Re-fetched periodically (e.g., daily)</li><li>Verified for split-view consistency at each fetch</li></ol>
+<hr>
+<h2>Hardening checklist</h2>
+<p>The shipped systemd units already apply these settings. Verify with:</p>
+<pre><code>systemd-analyze security btpd</code></pre>
+<p>Aim for <strong>Exposure: 1.0 OK</strong> or better.</p>
+<table><thead><tr><th>Hardening</th><th>Setting</th><th>Why</th></tr></thead><tbody><tr><td>Unprivileged user</td><td><code>User=btpd</code></td><td>Avoid root</td></tr><tr><td>Filesystem</td><td><code>ProtectSystem=strict</code>, <code>ReadWritePaths=</code></td><td>Read-only / write only data</td></tr><tr><td>Capabilities</td><td><code>CapabilityBoundingSet=</code>, <code>AmbientCapabilities=</code></td><td>No CAP_*</td></tr><tr><td>Namespaces</td><td><code>PrivateTmp=true</code>, <code>PrivateDevices=true</code>, <code>PrivateUsers=true</code></td><td>Isolation</td></tr><tr><td>Network</td><td><code>RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6</code></td><td>No other socket types</td></tr><tr><td>Kernel</td><td><code>ProtectKernelTunables=true</code>, <code>ProtectKernelModules=true</code></td><td>No tunables</td></tr><tr><td>Memory</td><td><code>MemoryDenyWriteExecute=true</code>, <code>LockPersonality=true</code></td><td>No W^X bypass</td></tr><tr><td>Syscalls</td><td><code>SystemCallFilter=@system-service</code></td><td>seccomp</td></tr><tr><td>Limits</td><td><code>MemoryMax=512M</code>, <code>LimitNOFILE=8192</code></td><td>Resource caps</td></tr></tbody></table>
+<h3>Firewall</h3>
+<pre><code># UFW (Ubuntu default)
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow 22/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw enable</code></pre>
+<p>Or with <code>nftables</code> (recommended): see <code>deploy/nftables.conf</code> in the source tree.</p>
+<h3>SSH hardening</h3>
+<pre><code># /etc/ssh/sshd_config
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+PubkeyAuthentication yes
+AllowUsers your-admin-user</code></pre>
+<h3>Automatic updates</h3>
+<pre><code>apt install -y unattended-upgrades
+dpkg-reconfigure unattended-upgrades</code></pre>
+<hr>
+<h2>Observability</h2>
+<h3>Logs</h3>
+<p>All daemons log to journald. View with:</p>
+<pre><code>journalctl -u btpd -f
+journalctl -u btp-witness -f
+journalctl -u btp-log-operator -f</code></pre>
+<p>Set log level via the service file environment:</p>
+<pre><code>systemctl edit btpd
+# [Service]
+# Environment=BTP_LOG=btpd=debug,btp=info
+systemctl restart btpd</code></pre>
+<h3>Metrics</h3>
+<p>The daemons expose Prometheus-format metrics on <code>/metrics</code> (HTTP). Scrape with:</p>
+<pre><code># prometheus.yml
+scrape_configs:
+  - job_name: 'btp'
+    static_configs:
+      - targets:
+          - '127.0.0.1:4434'  # btpd
+          - '127.0.0.1:8443'  # btp-log-operator
+          - '127.0.0.1:9443'  # btp-witness</code></pre>
+<p>Key metrics:</p>
+<ul><li><code>btp_requests_total{kind,status}</code> — request counter</li><li><code>btp_request_duration_seconds</code> — latency histogram</li><li><code>btp_documents_served_total</code> — docs served by <code>btpd</code></li><li><code>btp_signatures_verified_total{result}</code> — verify outcomes</li><li><code>btp_log_tree_size</code> — operator's tree size</li><li><code>btp_witness_cosigns_total</code> — witness signing count</li></ul>
+<h3>Health checks</h3>
+<pre><code>curl -fsS http://127.0.0.1:4434/health
+# {"status":"ok","version":"0.5-hardened","uptime_s":86400}</code></pre>
+<hr>
+<h2>Backup</h2>
+<h3>What to back up</h3>
+<table><thead><tr><th>Path</th><th>Frequency</th><th>Critical?</th></tr></thead><tbody><tr><td><code>/etc/btpd/host_key.bin</code></td><td>once at provision</td><td><strong>YES</strong></td></tr><tr><td><code>/etc/btp-witness/key.bin</code></td><td>once at provision</td><td><strong>YES</strong></td></tr><tr><td><code>/etc/btp-log/key.bin</code></td><td>once at provision</td><td><strong>YES</strong></td></tr><tr><td><code>/var/lib/btp-log/tree/</code></td><td>daily</td><td>YES</td></tr><tr><td><code>/var/lib/btp-log/sths/</code></td><td>daily</td><td>YES</td></tr><tr><td><code>/var/lib/btp-witness/cosigns/</code></td><td>daily</td><td>recommended</td></tr><tr><td><code>/var/lib/btpd/*.btp</code></td><td>on change</td><td>depends on origin</td></tr></tbody></table>
+<h3>Backup procedure</h3>
+<pre><code># Daily cron job
+DATE=$(date +%Y%m%d)
+BACKUP_DIR=/srv/backups/btp/$DATE
+mkdir -p "$BACKUP_DIR"
+
+systemctl stop btp-log-operator btp-witness
+tar czf "$BACKUP_DIR/btp-log.tar.gz"     -C /var/lib btp-log
+tar czf "$BACKUP_DIR/btp-witness.tar.gz" -C /var/lib btp-witness
+tar czf "$BACKUP_DIR/btp-keys.tar.gz"    -C /etc btpd btp-witness btp-log
+systemctl start btp-log-operator btp-witness
+
+# Encrypt with age and ship offsite
+age -r age1xxx... -o "$BACKUP_DIR/btp-keys.tar.gz.age" \
+    "$BACKUP_DIR/btp-keys.tar.gz"
+rm "$BACKUP_DIR/btp-keys.tar.gz"
+
+# Upload to object storage
+rclone copy "$BACKUP_DIR" remote:btp-backups/</code></pre>
+<h3>Restore</h3>
+<pre><code>systemctl stop btpd btp-witness btp-log-operator
+tar xzf btp-log.tar.gz     -C /var/lib
+tar xzf btp-witness.tar.gz -C /var/lib
+age -d -i age-key.txt btp-keys.tar.gz.age | tar xz -C /etc
+chown -R btp-log:btp-log         /var/lib/btp-log /etc/btp-log
+chown -R btp-witness:btp-witness /var/lib/btp-witness /etc/btp-witness
+chown -R btpd:btpd               /etc/btpd
+systemctl start btpd btp-witness btp-log-operator</code></pre>
+<hr>
+<h2>Disaster recovery</h2>
+<h3>Compromised host key</h3>
+<p>If a daemon's key is compromised:</p>
+<ol><li><strong>Witnesses:</strong> rotate the witness key, publish new pubkey out-of-band,</li></ol>
+<p>   update the trust bundle. Old cosigns remain valid; new ones use new key.</p>
+<ol><li><strong>Log operator:</strong> publish a final STH stating "key rotation at tree size N",</li></ol>
+<p>   start a new log with a new key. Bridge clients via the operator's    well-known URI.</p>
+<ol><li><strong>Origin (btpd):</strong> publish a key-rotation document signed by the</li></ol>
+<p>   old key revoking it and authorizing the new key. Submit revocation    to the transparency log. Update DNS records pointing to the origin.</p>
+<h3>Witness split-view detection</h3>
+<p>If a client receives two STHs from the operator with the same tree size but different roots:</p>
+<ol><li>Save both STHs and their witness cosignatures</li><li>Email security@operator.example.com with both</li><li>Publish the split-view evidence</li><li>Anyone holding either STH can independently verify the operator</li></ol>
+<p>   misbehaved</p>
+<p>This is exactly the property witnesses provide: <strong>detection</strong>, not prevention.</p>
+<hr>
+<h2>Updating BTP</h2>
+<pre><code>cd /opt/btp
+git fetch origin
+git checkout v0.6     # or whatever tag
+./deploy/install.sh</code></pre>
+<p>The install script is idempotent and will rebuild, reinstall, and restart services in-place.</p>
+<p>For zero-downtime updates of <code>btpd</code>, use the dual-running pattern:</p>
+<pre><code># Build new version separately
+cargo build --release
+# Move to /usr/local/bin/btpd.new
+# Swap atomically:
+mv /usr/local/bin/btpd /usr/local/bin/btpd.old
+mv /usr/local/bin/btpd.new /usr/local/bin/btpd
+systemctl reload btpd  # if btpd supports SIGHUP for re-exec
+# Or:
+systemctl restart btpd  # brief downtime</code></pre>
+<hr>
+<h2>Troubleshooting</h2>
+<h3><code>btpd</code> won't start</h3>
+<pre><code>journalctl -u btpd -n 50
+# Common causes:
+#   - Port 4434 in use:  ss -lntp | grep 4434
+#   - /var/lib/btpd permissions:  ls -la /var/lib/btpd
+#   - Trust bundle malformed:  jq . /etc/btpd/trust-bundle.json</code></pre>
+<h3>nginx 502 Bad Gateway</h3>
+<pre><code># btpd not listening?
+ss -lntp | grep 4434
+# Wrong upstream in nginx config?
+grep proxy_pass /etc/nginx/sites-enabled/btp.conf
+# Test directly:
+curl http://127.0.0.1:4434/health</code></pre>
+<h3>Witness cosign requests failing</h3>
+<pre><code>journalctl -u btp-witness -f
+# Common causes:
+#   - Operator pubkey mismatch:  recheck --known-operator
+#   - Split-view detected:  GOOD — investigate operator
+#   - Clock skew:  ntpq -p</code></pre>
+<h3>Verification failures on the client</h3>
+<pre><code>btpctl doc verify suspect.btp
+# Exit 2 = signature failure
+# Inspect:
+btpctl doc show suspect.btp
+# Compare author key to expected:
+cat /etc/btpd/trust-bundle.json | jq '.origins["btp.example.com"]'</code></pre>
+<hr>
+<h2>Performance tuning</h2>
+<h3>nginx</h3>
+<pre><code>worker_processes auto;
+worker_rlimit_nofile 65536;
+events {
+    worker_connections 4096;
+    multi_accept on;
+    use epoll;
+}</code></pre>
+<h3>btpd</h3>
+<p>For high-traffic sites, increase the connection cap:</p>
+<pre><code># /etc/systemd/system/btpd.service.d/override.conf
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/btpd \
+    --bind 127.0.0.1:4434 \
+    --root /var/lib/btpd \
+    --pq --verify-on-load \
+    --max-conns 4096
+LimitNOFILE=65536
+TasksMax=512</code></pre>
+<h3>Linux kernel</h3>
+<pre><code># /etc/sysctl.d/99-btp.conf
+net.core.somaxconn = 4096
+net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.tcp_fin_timeout = 15
+net.ipv4.tcp_tw_reuse = 1
+fs.file-max = 200000
+
+sysctl -p /etc/sysctl.d/99-btp.conf</code></pre>
+<hr>
+<h2>Security incident response</h2>
+<p>If you suspect compromise:</p>
+<ol><li><strong>Preserve evidence:</strong> <code>tar czf evidence-$(date +%s).tar.gz /var/log /var/lib/btp*</code></li><li><strong>Isolate:</strong> <code>systemctl stop btpd btp-witness btp-log-operator nginx</code></li><li><strong>Notify:</strong> sac@securityops.co</li><li><strong>Rotate:</strong> all keys (see "Compromised host key" above)</li><li><strong>Document:</strong> publish a post-mortem</li></ol>
+<p>The transparency log makes silent compromise impossible IF witnesses are independent and clients verify trust bundles regularly.</p>
+<hr>
+<h2>Further reading</h2>
+<ul><li><code>man btpd btpctl btpview btp btp-witness btp-log-operator</code></li><li><code>SPEC.md</code> — wire-format specification</li><li><code>THREAT-MODEL.md</code> — adversary model</li><li><code>scripts/verify.sh</code> — local verification gate (tests, clippy, optional Kani)</li><li><code>CHANGELOG.md</code> — release history</li></ul>
+<p>For commercial support, audit reports, or custom integrations: sac@securityops.co.</p>
+<hr>
+<p><em>In Code We Trust — but verify, formally, with experts and independent witnesses.</em></p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

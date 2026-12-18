@@ -129,7 +129,7 @@ not available, clients **MUST** fall back to a configured
 BTP-Discovery service over a BTP connection to a trust-anchor origin.
 
 The RR type code point is provisionally `TYPE65500` from the IANA
-private-use range pending Expert Review; see `IANA-RR-TYPE-REQUEST.md`.
+private-use range pending Expert Review.
 
 ---
 

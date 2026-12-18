@@ -9,7 +9,7 @@ edition = "2021"
 rust-version = "1.85"
 authors = ["Cristian Cezar Moisés <sac@securityops.co>"]
 license = "Apache-2.0"
-repository = "https://git.securityops.co/cristiancmoises/btp"
+repository = "https://git.securityops.com.br/cristiancmoises/btp"
 homepage = "https://btp.securityops.co"
 
 [workspace.dependencies]

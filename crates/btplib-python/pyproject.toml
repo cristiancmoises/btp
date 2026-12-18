@@ -52,10 +52,10 @@ dev = [
 
 [project.urls]
 Homepage      = "https://btp.securityops.co"
-Repository    = "https://git.securityops.co/cristiancmoises/btp"
-Documentation = "https://git.securityops.co/cristiancmoises/btp/src/branch/main/crates/btplib-python/README.md"
-Changelog     = "https://git.securityops.co/cristiancmoises/btp/src/branch/main/CHANGELOG.md"
-Issues        = "https://git.securityops.co/cristiancmoises/btp/issues"
+Repository    = "https://git.securityops.com.br/cristiancmoises/btp"
+Documentation = "https://git.securityops.com.br/cristiancmoises/btp/src/branch/main/crates/btplib-python/README.md"
+Changelog     = "https://git.securityops.com.br/cristiancmoises/btp/src/branch/main/CHANGELOG.md"
+Issues        = "https://git.securityops.com.br/cristiancmoises/btp/issues"
 
 [tool.maturin]
 # Module name = name under which `import btplib` works.

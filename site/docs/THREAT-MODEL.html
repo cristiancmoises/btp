@@ -48,9 +48,9 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html" class="current">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html" class="current">Threat model</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
 <h1>BTP Threat Model</h1>
-<p><strong>Status:</strong> Companion to <code>SPEC.md</code> and <code>BTP-AUDIT-PER-SPRINT.md</code>. <strong>Audience:</strong> auditors, integrators, and anyone deploying BTP in production. <strong>Last revised:</strong> end of Sprint 74.</p>
+<p><strong>Status:</strong> Companion to <code>SPEC.md</code>. <strong>Audience:</strong> auditors, integrators, and anyone deploying BTP in production. <strong>Last revised:</strong> end of Sprint 74.</p>
 <p>This document states what BTP v0.1 defends against, what it does <em>not</em> defend against, and the assumptions every defense rests on. Every assumption listed here is one an attacker can attack — knowing which assumption is broken is the first step in any compromise investigation.</p>
 <p>The structure follows the standard STRIDE shape (Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege), but the substance is BTP-specific: the adversary is more powerful than the typical web threat model because BTP is designed for a future where TLS-style PKIs are either compromised, coerced, or unavailable.</p>
 <hr>
@@ -101,7 +101,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p><strong>Threat.</strong> An attacker controls the network path between the user and the intended origin, and tries to convince the user's BTP client that the attacker is the origin.</p>
 <p><strong>Defense.</strong> The origin's ML-DSA-87 public key is committed in a transparency log entry signed by the operator and cosigned by witnesses. The client refuses to connect to any origin whose current public key does not match a verified log entry with a valid witness cosignature chain back to the embedded CWM trust root.</p>
 <p><strong>Assumption.</strong> The CWM embedded in the client binary at build time truthfully names the witnesses the user trusts. This is the bottom turtle. A maintainer who ships a CWM containing attacker-controlled witnesses can impersonate any origin to that build's users.</p>
-<p><strong>Mitigation of the assumption.</strong> Reproducible builds (Sprint 48 + B.2 of <code>RELEASE-CHECKLIST.md</code>) make it possible for any party to verify that a shipped binary contains the CWM the source claims. Diverse independent verifiers raise the cost of a tampered binary to "all verifiers compromised simultaneously".</p>
+<p><strong>Mitigation of the assumption.</strong> Reproducible builds (Sprint 48) make it possible for any party to verify that a shipped binary contains the CWM the source claims. Diverse independent verifiers raise the cost of a tampered binary to "all verifiers compromised simultaneously".</p>
 <h3>2.2 Transcript tampering (passive observer)</h3>
 <p><strong>Threat.</strong> An attacker reads the user-to-origin transcript and recovers the cleartext.</p>
 <p><strong>Defense.</strong> ML-KEM-1024 wraps a session key; ChaCha20-Poly1305 encrypts every frame on the channel with a counter-based nonce that includes a direction byte (Sprint 21 / MEDIUM-2 closure). The origin name is bound into the KEM transcript (Sprint 21 / MEDIUM-3 closure) so a transcript from one origin cannot be replayed against another.</p>
@@ -127,9 +127,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p><strong>Threat.</strong> The maintainer who ships the binary substitutes attacker-controlled witnesses into the CWM.</p>
 <p><strong>Defense.</strong> <strong>None at the protocol level.</strong> This is the bottom turtle.</p>
 <p><strong>Mitigation.</strong> Defense in depth via independent verification:</p>
-<ul><li>Reproducible builds (Sprint 48)</li><li>Diverse rebuilds by independent parties (<code>RELEASE-CHECKLIST.md</code></li></ul>
-<p>  B.2)</p>
-<ul><li>Source-code transparency (AGPL-3.0-or-later) so anyone can read</li></ul>
+<ul><li>Reproducible builds (Sprint 48)</li><li>Diverse rebuilds by independent parties</li><li>Source-code transparency (Apache-2.0 reference implementation) so anyone can read</li></ul>
 <p>  the CWM from a built binary and check it against the source</p>
 <ul><li>Public CWM publication: the maintainer commits to publishing the</li></ul>
 <p>  CWM at a well-known URL before each release, so users can   cross-check <code>nm $(which btpd) | grep EMBEDDED_CWM_BYTES</code>   against the published value</p>
@@ -212,8 +210,8 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <h2>6. Known weaknesses (the LOW findings list, explained)</h2>
 <p>These are the 5 documented LOWs still open after Sprint 72. None are exploitable as currently deployed; all are documented design choices or external dependencies.</p>
 <h3>6.1 LOW-1: Ed25519 deployment policy</h3>
-<p><code>Suite::ClassicalEd25519</code> exists in the codebase for dev builds. Release builds compiled <code>--no-default-features</code> contain zero Ed25519 symbols (verified via <code>nm</code>). The shipped v0.1 binary will be the release build per <code>RELEASE-CHECKLIST.md</code> A.1.</p>
-<p><strong>Why it's open:</strong> the maintainer hasn't formally committed to the release-build policy in writing. The recommendation in the release checklist is "refuse Ed25519 in v0.1"; once that's documented in <code>RELEASE-NOTES-v0.1.md</code>, LOW-1 closes.</p>
+<p><code>Suite::ClassicalEd25519</code> exists in the codebase for dev builds. Release builds compiled <code>--no-default-features</code> contain zero Ed25519 symbols (verified via <code>nm</code>).</p>
+<p><strong>Why it's open:</strong> the maintainer hasn't formally committed to the release-build policy in writing. The recommendation in the release checklist is "refuse Ed25519 in v0.1"; once that's documented in <code>CHANGELOG.md</code>, LOW-1 closes.</p>
 <h3>6.2 LOW-2: no reorder window in STH cosigning</h3>
 <p>Witnesses cosign STHs in the order they fetch them. If a witness fetches STH(n+1) before STH(n), it might cosign the later one first. This is not a security gap — the consistency-proof check (Sprint 53 closure of INFO-5) catches any actual inconsistency.</p>
 <p><strong>Why it's open:</strong> it's a documented operational quirk, not an exploit.</p>
@@ -225,15 +223,14 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p><strong>Why it's open:</strong> UI polish, not security.</p>
 <h3>6.5 LOW-8: DNS RR type 65500</h3>
 <p>Currently using a private-use code point pending IANA assignment. Coexistence with other private-use protocols on the same code point is unlikely (private use is per-network) but not guaranteed.</p>
-<p><strong>Why it's open:</strong> waiting on IANA Expert Review. The submission is in <code>RELEASE-CHECKLIST.md</code> A.3.</p>
+<p><strong>Why it's open:</strong> waiting on IANA Expert Review.</p>
 <hr>
 <h2>7. How to report a finding</h2>
 <p>This is v0.1; the disclosure process is informal:</p>
 <ul><li>Open a private issue on the project repository at</li></ul>
-<p>  https://git.securityops.co/cristiancmoises/btp/issues with the <code>security</code>   label (visible only to maintainers)</p>
+<p>  https://git.securityops.com.br/cristiancmoises/btp/issues with the <code>security</code>   label (visible only to maintainers)</p>
 <ul><li>Or email the maintainer (PGP key fingerprint in <code>SECURITY.md</code>)</li><li>Coordinated disclosure: 90 days from confirmed receipt to public</li></ul>
 <p>  disclosure, with a hotfix sprint cut against the most-recent   release tag</p>
-<p>The audit-doc cadence (one entry per sprint) means any reported finding will get a sprint number and a closure record.</p>
 <hr>
 <h2>8. Reading list for an auditor</h2>
 <p>If you are an external auditor evaluating BTP, read these documents in order:</p>
@@ -245,20 +242,18 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p>   and witnesses expose.</p>
 <ol><li><strong><code>SPEC-HTML-PROFILE.md</code>.</strong> The renderer threat surface for</li></ol>
 <p>   sandboxed HTML.</p>
-<ol><li><strong><code>BTP-AUDIT-PER-SPRINT.md</code>.</strong> The per-sprint narrative — what</li></ol>
-<p>   was built, what was found, what was closed. Read this last    because the spec docs above are needed to understand the    findings.</p>
 <ol><li><strong><code>crates/btp/src/</code></strong> — the core library. Read in this order:</li></ol>
 <p>   <code>error.rs</code>, <code>crypto.rs</code>, <code>frame.rs</code>, <code>ktlog.rs</code>, <code>cwm.rs</code>,    <code>cap.rs</code>, <code>pqtransport.rs</code>, <code>dns.rs</code>, <code>url.rs</code>, <code>html_sandbox.rs</code>,    <code>demux.rs</code>, <code>keepalive.rs</code>, <code>doc.rs</code>.</p>
 <ol><li><strong>The test suite.</strong> <code>cargo test --workspace</code> runs 213 tests in</li></ol>
 <p>   18 groups, including 6 live-daemon integration tests that    exercise equivocation detection, forged inclusion proofs,    tampered persistent state, and renderer-side HTML profile    enforcement.</p>
-<p>Expect 40–80 hours for a competent auditor to develop independent confidence in the v0.1 implementation. Less than that means they've trusted the audit doc without verifying; more than that suggests they've found something worth a sprint.</p>
+<p>Expect 40–80 hours for a competent auditor to develop independent confidence in the v0.1 implementation. Less than that means they've trusted the documentation without verifying; more than that suggests they've found something worth a sprint.</p>
 <hr>
-<p><em>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later. In Code We Trust.</em></p>
+<p><em>BTP — Berkeley Transport Protocol. Reference implementation: Apache-2.0. Specification: CC-BY 4.0. "BTP" is a registered trademark of Security Ops. In Code We Trust.</em></p>
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

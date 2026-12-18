@@ -6,7 +6,7 @@
 #
 # Run in CI: see .forgejo/workflows/ci.yml (Sprint 42 wires this in).
 #
-# Rationale: an AGPL-3.0 cryptography project must enforce its
+# Rationale: a cryptography project must enforce its
 # supply-chain policy mechanically. A drift in a transitive dependency's
 # license (e.g., a 0BSD crate adding a clause), or a new yanked-from-
 # crates.io advisory, or a duplicate version of a crypto primitive
@@ -40,7 +40,7 @@ ignore = [
 ]
 
 # ---------------------------------------------------------------------------
-# Licenses — only permit licenses compatible with AGPL-3.0-or-later.
+# Licenses — only permit licenses compatible with Apache-2.0 distribution.
 # ---------------------------------------------------------------------------
 [licenses]
 # allow-osi-fsf-free = "either"   # too permissive; enumerate explicitly
@@ -57,7 +57,6 @@ allow = [
     "Zlib",
     "CC0-1.0",
     "MPL-2.0",
-    "AGPL-3.0-or-later", # this workspace
     "0BSD",
 ]
 exceptions = [

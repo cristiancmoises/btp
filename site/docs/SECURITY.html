@@ -48,7 +48,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html" class="current">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="DEPLOYMENT.html">Deployment</a><a href="SECURITY.html" class="current">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
 <h1>Security Policy</h1>
 <h2>Reporting a vulnerability</h2>
 <p><strong>Email:</strong> <a href="mailto:sac@securityops.co">sac@securityops.co</a></p>
@@ -64,7 +64,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p>Out of scope:</p>
 <ul><li>Side channels in upstream crates (<code>ml-dsa</code>, <code>ml-kem</code>, <code>chacha20poly1305</code>, <code>blake3</code>, <code>ed25519-dalek</code>). Report those to each crate's upstream maintainers via their published security contact.</li><li>Operational issues in a third-party deployment (a CDN's misconfigured <code>btpd</code>, an operator's leaked witness key). Report those to the deployment operator.</li><li>Cryptanalytic results against the underlying FIPS 203, FIPS 204, RFC 8439, or BLAKE3. Report those to NIST and the academic community.</li></ul>
 <h2>Severity classification</h2>
-<p>We use the <a href="https://www.first.org/cvss/v3-1/">FIRST CVSS v3.1</a> framework augmented by the audit grading in <code>BTP-AUDIT.md</code>. Findings are triaged as CRITICAL / HIGH / MEDIUM / LOW / INFO with the same definitions used in the audit.</p>
+<p>We use the <a href="https://www.first.org/cvss/v3-1/">FIRST CVSS v3.1</a> framework. Findings are triaged as CRITICAL / HIGH / MEDIUM / LOW / INFO.</p>
 <h2>Coordinated disclosure</h2>
 <p>We follow a 90-day coordinated-disclosure window from the date of acknowledged receipt to the date of public disclosure, subject to:</p>
 <ul><li>Earlier disclosure if a patch is shipped sooner and there is no embargo benefit to delaying.</li><li>Extension of up to 30 days for findings whose mitigation requires upstream-crate changes (<code>ml-kem</code>, <code>ml-dsa</code>).</li><li>Immediate disclosure if the finding is already public.</li></ul>
@@ -75,11 +75,15 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p>Documented honestly so reporters and operators set correct expectations:</p>
 <ul><li><strong>Endpoint compromise.</strong> If either peer's process is compromised, no transport-level protocol can prevent it from leaking, signing, or modifying content.</li><li><strong>Witness collusion at or above threshold.</strong> Identity guarantees degrade gracefully when more than <code>witness_threshold</code> witnesses collude with the log operator.</li><li><strong>Side channels in the host's cryptographic libraries.</strong> Mitigation is delegated upstream.</li><li><strong>Traffic-analysis correlation across observed sessions.</strong> Per-frame padding mitigates length leakage; aggregate timing remains observable.</li></ul>
 <p>These are not vulnerabilities in BTP; they are statements of the threat model. Reports invoking them will be acknowledged but not treated as defects.</p>
+<hr>
+<h2>License</h2>
+<p>BTP separates implementation license (Apache-2.0, see <code>LICENSE</code>) from the protocol specification license (CC-BY 4.0, see <code>SPEC.md</code>) and the trademark policy (see <code>TRADEMARK.md</code>). The reference implementation is permissively licensed; the name "BTP" requires passing the conformance test suite. For trademark licensing or conformance certification, write to &lt;sac@securityops.co&gt;.</p>
+<p>Security disclosure policy is identical under both licenses.</p>
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

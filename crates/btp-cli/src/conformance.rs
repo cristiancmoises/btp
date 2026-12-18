@@ -219,7 +219,7 @@ pub fn run(
                 "name": impl_name,
                 "version": impl_version,
                 "language": "Rust",
-                "url": "https://git.securityops.co/cristiancmoises/btp",
+                "url": "https://git.securityops.com.br/cristiancmoises/btp",
             },
             "runner": {
                 "name": "btpctl",

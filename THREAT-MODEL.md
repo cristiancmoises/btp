@@ -1,6 +1,6 @@
 # BTP Threat Model
 
-**Status:** Companion to `SPEC.md` and `BTP-AUDIT.md`.
+**Status:** Companion to `SPEC.md`.
 **Audience:** auditors, integrators, and anyone deploying BTP in
 production.
 **Last revised:** end of Sprint 74.
@@ -114,8 +114,7 @@ turtle. A maintainer who ships a CWM containing
 attacker-controlled witnesses can impersonate any origin to that
 build's users.
 
-**Mitigation of the assumption.** Reproducible builds (Sprint 48 +
-the reproducible-build section of `BTP-AUDIT.md`) make it possible for any party to
+**Mitigation of the assumption.** Reproducible builds (Sprint 48) make it possible for any party to
 verify that a shipped binary contains the CWM the source claims.
 Diverse independent verifiers raise the cost of a tampered binary
 to "all verifiers compromised simultaneously".
@@ -216,8 +215,7 @@ turtle.
 
 **Mitigation.** Defense in depth via independent verification:
 - Reproducible builds (Sprint 48)
-- Diverse rebuilds by independent parties (`BTP-AUDIT.md`
-  B.2)
+- Diverse rebuilds by independent parties
 - Source-code transparency (Apache-2.0 reference implementation) so anyone can read
   the CWM from a built binary and check it against the source
 - Public CWM publication: the maintainer commits to publishing the
@@ -482,8 +480,7 @@ choices or external dependencies.
 
 `Suite::ClassicalEd25519` exists in the codebase for dev builds.
 Release builds compiled `--no-default-features` contain zero
-Ed25519 symbols (verified via `nm`). The shipped v0.1 binary will
-be the release build per `BTP-AUDIT.md`.
+Ed25519 symbols (verified via `nm`).
 
 **Why it's open:** the maintainer hasn't formally committed to
 the release-build policy in writing. The recommendation in the
@@ -529,8 +526,7 @@ Currently using a private-use code point pending IANA assignment.
 Coexistence with other private-use protocols on the same code
 point is unlikely (private use is per-network) but not guaranteed.
 
-**Why it's open:** waiting on IANA Expert Review. The submission
-is in `BTP-AUDIT.md`.
+**Why it's open:** waiting on IANA Expert Review.
 
 ---
 
@@ -539,15 +535,12 @@ is in `BTP-AUDIT.md`.
 This is v0.1; the disclosure process is informal:
 
 - Open a private issue on the project repository at
-  https://git.securityops.co/cristiancmoises/btp/issues with the `security`
+  https://git.securityops.com.br/cristiancmoises/btp/issues with the `security`
   label (visible only to maintainers)
 - Or email the maintainer (PGP key fingerprint in `SECURITY.md`)
 - Coordinated disclosure: 90 days from confirmed receipt to public
   disclosure, with a hotfix sprint cut against the most-recent
   release tag
-
-The audit-doc cadence (one entry per sprint) means any reported
-finding will get a sprint number and a closure record.
 
 ---
 
@@ -565,15 +558,11 @@ in order:
    and witnesses expose.
 5. **`SPEC-HTML-PROFILE.md`.** The renderer threat surface for
    sandboxed HTML.
-6. **`BTP-AUDIT.md`.** The per-sprint narrative — what
-   was built, what was found, what was closed. Read this last
-   because the spec docs above are needed to understand the
-   findings.
-7. **`crates/btp/src/`** — the core library. Read in this order:
+6. **`crates/btp/src/`** — the core library. Read in this order:
    `error.rs`, `crypto.rs`, `frame.rs`, `ktlog.rs`, `cwm.rs`,
    `cap.rs`, `pqtransport.rs`, `dns.rs`, `url.rs`, `html_sandbox.rs`,
    `demux.rs`, `keepalive.rs`, `doc.rs`.
-8. **The test suite.** `cargo test --workspace` runs 213 tests in
+7. **The test suite.** `cargo test --workspace` runs 213 tests in
    18 groups, including 6 live-daemon integration tests that
    exercise equivocation detection, forged inclusion proofs,
    tampered persistent state, and renderer-side HTML profile
@@ -581,7 +570,7 @@ in order:
 
 Expect 40–80 hours for a competent auditor to develop independent
 confidence in the v0.1 implementation. Less than that means
-they've trusted the audit doc without verifying; more than that
+they've trusted the documentation without verifying; more than that
 suggests they've found something worth a sprint.
 
 ---

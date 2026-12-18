@@ -86,7 +86,7 @@ w1.btp.example.com    A     203.0.113.10
 ```sh
 ssh root@btp.example.com
 apt update && apt install -y git
-git clone https://git.securityops.co/cristiancmoises/btp /opt/btp
+git clone https://git.securityops.com.br/cristiancmoises/btp /opt/btp
 cd /opt/btp
 ./deploy/install.sh
 ```
@@ -552,9 +552,8 @@ are independent and clients verify trust bundles regularly.
 - `man btpd btpctl btpview btp btp-witness btp-log-operator`
 - `SPEC.md` — wire-format specification
 - `THREAT-MODEL.md` — adversary model
-- `SECURITY-VERIFICATION.md` — verification framework
+- `scripts/verify.sh` — local verification gate (tests, clippy, optional Kani)
 - `CHANGELOG.md` — release history
-- audit-reports/*.md — six self-review reports
 
 For commercial support, audit reports, or custom integrations:
 sac@securityops.co.

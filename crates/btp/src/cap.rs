@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn mac_uses_server_canonical_not_wire_bytes() {
-        // LOW-4 from BTP-AUDIT.md asked whether the MAC chain
+        // Audit finding LOW-4 asked whether the MAC chain
         // computation is vulnerable to non-canonical CBOR encodings.
         // It isn't: verify() re-encodes each caveat from the decoded
         // struct via ciborium, then HMACs that re-encoding. The

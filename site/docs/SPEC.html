@@ -48,10 +48,11 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html" class="current">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html" class="current">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
 <h1>BTP Protocol Specification</h1>
-<p><strong>Version:</strong> 1 (draft) <strong>Status:</strong> experimental <strong>Date:</strong> 2026-05 <strong>Editor:</strong> Cristian Cezar Moisés &amp;lt;&lt;https://securityops.co&gt;&amp;gt;</p>
+<p><strong>Version:</strong> 1 (draft) <strong>Status:</strong> experimental <strong>Date:</strong> 2026-05 <strong>Editor:</strong> Cristian Cezar Moisés &amp;lt;sac@securityops.co&amp;gt; <strong>License:</strong> <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a> — you may copy, redistribute, remix, transform, and build upon this specification for any purpose, including commercially, with attribution to "Cristian Cezar Moisés / Security Ops, https://btp.securityops.co".</p>
 <blockquote>The key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>REQUIRED</strong>, <strong>SHALL</strong>, <strong>SHALL NOT</strong>, <strong>SHOULD</strong>, <strong>SHOULD NOT</strong>, <strong>RECOMMENDED</strong>, <strong>MAY</strong>, and <strong>OPTIONAL</strong> in this document are to be interpreted as described in RFC 2119 / RFC 8174.</blockquote>
+<blockquote><strong>Trademark notice:</strong> The names "BTP" and "Berkeley Transport Protocol" are trademarks of Security Ops. The reference implementation in <code>crates/</code> is Apache-2.0 — fork freely. To call YOUR implementation "BTP", your implementation MUST pass the conformance test suite in <code>crates/btp/tests/conformance/</code>. See <a href="./TRADEMARK.html"><code>TRADEMARK.md</code></a>.</blockquote>
 <hr>
 <h2>1. Introduction</h2>
 <p>BTP is an application-layer protocol designed to supersede HTTP and HTTPS. It runs on top of the Evelin transport, which provides post-quantum confidentiality, integrity, and authenticity using ML-KEM-1024 (FIPS 203), ML-DSA-87 (FIPS 204), and ChaCha20-Poly1305.</p>
@@ -102,7 +103,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p>Total RDATA length = 36 + <code>host_len</code> bytes ∈ [37, 289].</p>
 <p>The <code>origin_fingerprint</code> is <em>not</em> a trust anchor in itself — it is a key-transparency log lookup key. Clients <strong>MUST</strong> retrieve the full public key from the operator's KT log (discovered out-of-band, see §3) and verify (a) the full key's BLAKE3-256 matches the <code>origin_fingerprint</code>, (b) the log entry binding the key to the origin name is included in an STH cosigned per the trusted CWM (<code>SPEC-WITNESS-BOOTSTRAP.md</code>).</p>
 <p>Clients <strong>MUST</strong> validate the <code>BTP</code> record via DNSSEC. If DNSSEC is not available, clients <strong>MUST</strong> fall back to a configured BTP-Discovery service over a BTP connection to a trust-anchor origin.</p>
-<p>The RR type code point is provisionally <code>TYPE65500</code> from the IANA private-use range pending Expert Review; see <code>IANA-RR-TYPE-REQUEST.md</code>.</p>
+<p>The RR type code point is provisionally <code>TYPE65500</code> from the IANA private-use range pending Expert Review.</p>
 <hr>
 <h2>5. Connection lifecycle</h2>
 <ol><li><strong>Resolve.</strong> Client resolves the authority, fetches and validates the</li></ol>
@@ -293,9 +294,9 @@ BlockHeader {
 <p>The reference implementation lives in the <code>btp</code> Rust crate alongside this specification. The <code>btp-cli</code> binary (<code>btpctl</code>) exercises every non-transport part of the protocol. The <code>Loopback</code> transport in <code>btp::transport</code> is a synchronous in-memory queue and is <strong>not</strong> a conforming Evelin substitute — wire the real Evelin transport for network deployments.</p>
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

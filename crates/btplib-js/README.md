@@ -228,7 +228,7 @@ btplib.BlockType.Attachment         // 11
 ## Building from source
 
 ```sh
-git clone https://git.securityops.co/cristiancmoises/btp.git
+git clone https://git.securityops.com.br/cristiancmoises/btp.git
 cd btp/crates/btplib-js
 npm run build              # builds both Node and Web targets
 node tests/test_btplib.mjs # 18/18 should pass
@@ -262,7 +262,7 @@ Apache-2.0. See [`LICENSE`](./LICENSE).
 **Trademark.** "BTP" and "Berkeley Transport Protocol" are
 registered trademarks of Security Ops, maintained by Cristian
 Cezar Moisés. The trademark policy lives in
-[`TRADEMARK.md`](https://git.securityops.co/cristiancmoises/btp/src/branch/main/TRADEMARK.md)
+[`TRADEMARK.md`](https://git.securityops.com.br/cristiancmoises/btp/src/branch/main/TRADEMARK.md)
 in the main BTP repository.
 
 Nominative use is fine — "this library implements BTP", "I built
@@ -281,8 +281,8 @@ Do not file public issues for security findings.
 ## Project links
 
 - **BTP project:** <https://btp.securityops.co>
-- **Source code:** <https://git.securityops.co/cristiancmoises/btp>
-- **Issues:** <https://git.securityops.co/cristiancmoises/btp/issues>
+- **Source code:** <https://git.securityops.com.br/cristiancmoises/btp>
+- **Issues:** <https://git.securityops.com.br/cristiancmoises/btp/issues>
 - **Author:** Cristian Cezar Moisés — `sac@securityops.co` —
   [LinkedIn](https://linkedin.com/in/cristiancezarmoises)
 - **Python SDK** (mirror of this API): `pip install btplib`

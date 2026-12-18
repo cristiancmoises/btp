@@ -45,11 +45,11 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://git.securityops.co/cristiancmoises/btp.git",
+    "url": "https://git.securityops.com.br/cristiancmoises/btp.git",
     "directory": "crates/btplib-js"
   },
   "bugs": {
-    "url": "https://git.securityops.co/cristiancmoises/btp/issues"
+    "url": "https://git.securityops.com.br/cristiancmoises/btp/issues"
   },
   "homepage": "https://btp.securityops.co",
   "engines": {

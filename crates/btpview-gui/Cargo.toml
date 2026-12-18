@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "BTP graphical client — desktop browser for .btp documents."
-repository = "https://git.securityops.co/cristiancmoises/btp"
+repository = "https://git.securityops.com.br/cristiancmoises/btp"
 
 # ─────────────────────────────────────────────────────────────────────
 # The GUI is a Tauri app. Tauri's frontend is HTML/CSS/JS served from

@@ -24,7 +24,7 @@ crate-type = ["cdylib", "rlib"]
 # We reuse the reference Rust implementation directly. Zero re-implementation
 # of cryptography — the Python module is a thin façade over crates/btp, so
 # every byte the Python user signs/verifies goes through the same code path
-# the audit (BTP-AUDIT.md) covered. This is the load-bearing reason this
+# the core Rust test suite covers. This is the load-bearing reason this
 # SDK is safe to ship before any per-language re-implementation is.
 btp = { path = "../btp", default-features = false }
 

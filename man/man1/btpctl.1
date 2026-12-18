@@ -104,9 +104,7 @@ flag (Sprint 7+) selects the wire-layer transport. Values:
 .BR loopback .
 See
 .BR btpd (8)
-for transport details and
-.B SPEC-EVELIN-MIGRATION.md
-for the operator migration recipe.
+for transport details.
 .TP
 .B trust fetch-anchor \fI--operator URL\fR \fI--witness URL ...\fR \fI--threshold N\fR \fI--origin ORIGIN\fR \fI--out BUNDLE\fR
 Bootstrap a trust bundle from a transparency log operator and one
@@ -219,8 +217,8 @@ responsible for safe storage. For production deployments, use a
 hardware-backed keystore or, on Android, the BTP app's
 Keystore-wrapped key.
 .PP
-For the formal verification framework and known limitations, see
-.B SECURITY-VERIFICATION.md
+For the adversary model and known limitations, see
+.B THREAT-MODEL.md
 in the source distribution.
 .SH SEE ALSO
 .BR btpd (8),
@@ -231,10 +229,10 @@ in the source distribution.
 .SH AUTHOR
 Cristian Cezar Moisés <sac@securityops.co>
 .SH REPORTING BUGS
-Issues: https://git.securityops.co/cristiancmoises/btp/issues
+Issues: https://git.securityops.com.br/cristiancmoises/btp/issues
 .br
 Security: sac@securityops.co
 .SH COPYRIGHT
 Copyright (C) 2026 Cristian Cezar Moisés.
 .br
-Licensed under AGPL-3.0-or-later. Commercial licenses available.
+Licensed under Apache-2.0.

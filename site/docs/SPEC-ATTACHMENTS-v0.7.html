@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SPEC-ATTACHMENTS-v0.7 — BTP docs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --bg:#0a0e14; --fg:#cdd9e5; --dim:#6c7986; --accent:#5fb3b3;
+  --code-bg:#11161c; --hl:#ffcc66; --border:#1a2028;
+}
+html { background:var(--bg); color:var(--fg);
+       font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+       line-height:1.55; font-size:14.5px; }
+body { max-width: 820px; margin: 2rem auto; padding: 0 1.25rem 4rem; }
+nav.top { border-bottom:1px solid var(--border); padding-bottom:0.75rem;
+          margin-bottom:2rem; font-size:0.85rem; }
+nav.top a { color:var(--dim); margin-right:1rem; text-decoration:none; }
+nav.top a:hover { color:var(--hl); }
+nav.top a.current { color:var(--accent); }
+h1 { color:var(--accent); font-size:1.9rem; letter-spacing:-0.01em; margin-top:0; }
+h2 { color:var(--hl); font-size:1.25rem; margin-top:2.5rem;
+     border-bottom:1px solid var(--border); padding-bottom:0.35rem; }
+h3 { color:var(--fg); font-size:1.05rem; margin-top:1.75rem; }
+h4 { color:var(--dim); font-size:0.95rem; margin-top:1.25rem;
+     text-transform:uppercase; letter-spacing:0.04em; }
+p { margin: 0.75rem 0; }
+a { color:var(--accent); }
+a:hover { color:var(--hl); }
+code { background:var(--code-bg); padding:0.1rem 0.35rem; border-radius:3px;
+       color:var(--hl); font-size:0.9em; }
+pre { background:var(--code-bg); padding:0.9rem 1rem; border-radius:5px;
+      overflow-x:auto; border-left:3px solid var(--accent);
+      font-size:0.85rem; line-height:1.45; }
+pre code { background:transparent; padding:0; color:var(--fg); font-size:1em; }
+ul, ol { padding-left:1.4rem; }
+li { margin:0.25rem 0; }
+blockquote { border-left:3px solid var(--dim); margin:1rem 0;
+             padding:0.4rem 1rem; color:var(--dim); }
+hr { border:none; border-top:1px solid var(--border); margin:2rem 0; }
+table { border-collapse:collapse; width:100%; margin:1rem 0; font-size:0.9rem; }
+th, td { border:1px solid var(--border); padding:0.4rem 0.7rem; text-align:left; }
+th { background:var(--code-bg); color:var(--hl); }
+strong { color:var(--fg); }
+em { color:var(--dim); }
+footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
+         color:var(--dim); font-size:0.8rem; }
+</style>
+</head>
+<body>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html" class="current">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<h1>SPEC-ATTACHMENTS-v0.7</h1>
+<blockquote><em>Companion spec to <code>SPEC.md</code>. Defines the attachment subsystem added in</em> <em>BTP v0.7. Normative MUST/SHOULD/MAY follow RFC 2119.</em></blockquote>
+<h2>1. Goals and non-goals</h2>
+<h3>1.1 Goals</h3>
+<ul><li>Allow a signed <code>.btp</code> document to reference arbitrary file types</li></ul>
+<p>  (PDF, DOCX, XLSX, MP4, MP3, ZIP, etc.) as <strong>attachments</strong> that the   client can download.</p>
+<ul><li>Preserve the existing security model end to end: every byte the</li></ul>
+<p>  user receives MUST be content-addressed by a hash that is itself   covered by the document's ML-DSA-87 signature.</p>
+<ul><li>Make the rendering pipeline of those attachments <strong>explicit</strong>:</li></ul>
+<p>  attachments are handed off to the operating system's existing   trusted applications (<code>ACTION_VIEW</code> on Android, browser download   on the gateway). The BTP renderer MUST NOT decode the file content.</p>
+<ul><li>Keep the document format closed: one new <code>BlockType</code> variant only,</li></ul>
+<p>  no plugin system, no MIME-keyed dispatch in the renderer.</p>
+<h3>1.2 Non-goals</h3>
+<ul><li>BTP MUST NOT embed a PDF / DOCX / video / audio decoder. Inline</li></ul>
+<p>  rendering of these formats would inherit the attack surface of   those decoders (RCE in PDF.js, OLE exploits in Office formats,   codec parser bugs in video) and is forbidden by this spec.</p>
+<ul><li>BTP MUST NOT execute scripts inside attachments.</li><li>BTP MUST NOT preview attachment content beyond the manifest-declared</li></ul>
+<p>  fields (<code>name</code>, <code>mime</code>, <code>size</code>, <code>blake3</code>).</p>
+<h2>2. Wire format</h2>
+<h3>2.1 New block type</h3>
+<p><code>BlockType::Attachment</code> is appended to the <code>BlockType</code> enum.</p>
+<p>Per the existing rule that variants are appended at the end so that existing CBOR serialisations remain valid, this variant takes the next available index. Implementations of any prior spec version MUST reject documents containing this block type as <code>BadDocument("unknown block type")</code>.</p>
+<h3>2.2 Block body</h3>
+<p>The body of an <code>Attachment</code> block is a CBOR-encoded <code>AttachmentRef</code>:</p>
+<pre><code>AttachmentRef = {
+    name:   tstr .size (1..256),    ; display filename, must not contain
+                                    ; '/', '\', NUL, or control chars
+    mime:   tstr .size (1..127),    ; RFC 6838 media type, ASCII only,
+                                    ; MUST be on the registered list (§5)
+    blake3: bstr .size 32,          ; BLAKE3-256 of the attachment bytes
+    size:   uint .size 8            ; declared size in bytes,
+                                    ; MUST equal the actual size,
+                                    ; MUST NOT exceed MAX_ATTACHMENT_BYTES
+}</code></pre>
+<p>The <code>BlockHeader.digest</code> field of an <code>Attachment</code> block is the BLAKE3-256 hash of the <strong>CBOR-encoded <code>AttachmentRef</code></strong>, not of the attachment file itself. The file's own hash lives in <code>AttachmentRef.blake3</code>. This is intentional: both hashes are independently covered by the document's signature.</p>
+<h3>2.3 Size cap</h3>
+<pre><code>MAX_ATTACHMENT_BYTES = 500 * 1024 * 1024   ; 500 MiB</code></pre>
+<p>Decoders MUST reject any document whose <code>AttachmentRef.size</code> exceeds this limit. Operators MAY configure btpd to enforce a lower limit on incoming requests; clients MAY refuse to download attachments above their own configured threshold (defaults: gateway 100 MiB, Android app 200 MiB).</p>
+<h3>2.4 Per-document caps</h3>
+<p>A single document MAY reference multiple attachments. The existing <code>MAX_BLOCKS = 64</code> cap applies to the <strong>combined</strong> count of all blocks (text + image + attachment); a document MUST NOT have more than 64 blocks total.</p>
+<h2>3. Storage and serving</h2>
+<h3>3.1 On-disk layout</h3>
+<p>When <code>btpctl doc new --attach …</code> produces a document, it MUST also write each attachment's raw bytes to a sibling directory:</p>
+<pre><code>data/site/index.btp
+data/site/_a/&lt;blake3-hex&gt;          ; raw bytes, no extension</code></pre>
+<p>The <code>_a/</code> directory name is reserved. btpd MUST NOT serve any path under <code>/_a/...</code> except as defined in §3.2.</p>
+<h3>3.2 Wire endpoint</h3>
+<p>btpd exposes an additional native route per origin:</p>
+<pre><code>GET /_a/&lt;64-hex-blake3&gt;</code></pre>
+<p>Behaviour:</p>
+<ol><li>The path MUST match <code>/_a/[0-9a-f]{64}</code> exactly. Anything else</li></ol>
+<p>   returns <code>BadRequest</code>.</p>
+<ol><li>The server resolves the path to <code>&lt;root&gt;/_a/&lt;hex&gt;</code> and reads the</li></ol>
+<p>   file. If absent, returns <code>NotFound</code>.</p>
+<ol><li>The server MUST recompute the BLAKE3-256 of the bytes read and</li></ol>
+<p>   compare to the hex in the path. On mismatch the server returns    <code>ServerError</code> (this is a data-integrity failure: the operator's    disk is corrupted or someone modified the file behind their back).</p>
+<ol><li>The response <code>Content-Type</code> is <code>application/octet-stream</code>. The</li></ol>
+<p>   client is expected to know the declared MIME from the parent    document's <code>AttachmentRef.mime</code>; serving the manifest-declared    MIME from <code>/_a/…</code> would let an attacker who controlled only the    file (but not the manifest) coax the client into rendering with    a different MIME than the manifest authorized.</p>
+<h3>3.3 Gateway endpoint</h3>
+<p>The HTTPS gateway exposes a parallel route:</p>
+<pre><code>GET /attachments/&lt;blake3-hex&gt;?from=&lt;btp-doc-url&gt;</code></pre>
+<p>The gateway MUST:</p>
+<ol><li>Fetch the parent document at <code>from=</code> via the normal BTP path.</li><li>Verify the document signature.</li><li>Find an <code>Attachment</code> block whose <code>AttachmentRef.blake3</code> matches</li></ol>
+<p>   the URL hex.</p>
+<ol><li>Fetch <code>/_a/&lt;hex&gt;</code> from the same origin.</li><li>Verify the BLAKE3 hash of the fetched bytes matches.</li><li>Stream the bytes to the browser with headers:</li></ol>
+<p>   ``<code>    Content-Type: application/octet-stream    Content-Disposition: attachment; filename="&lt;name&gt;"    Cache-Control: public, max-age=31536000, immutable    X-Content-Type-Options: nosniff    </code>`<code>    </code>Content-Disposition: attachment<code> is normative — the gateway MUST    NOT serve attachments inline, even when the client's </code>Accept`    header would otherwise allow it.</p>
+<p>If any verification step fails, the gateway returns <code>502 Bad Gateway</code> with an error page explaining which step failed.</p>
+<h3>3.4 Range requests</h3>
+<p>btpd and the gateway SHOULD support HTTP/1.1 Range requests on attachment endpoints so OS-level media players can seek without downloading the whole file. When serving a range:</p>
+<ul><li>The hash of the <strong>full</strong> file MUST still be verified against the</li></ul>
+<p>  manifest before any range bytes are returned. Implementations MAY   cache the verified file on first request and serve subsequent   ranges from cache.</p>
+<ul><li>The server MUST NOT serve ranges of an unverified file.</li></ul>
+<h2>4. Renderer behaviour</h2>
+<h3>4.1 Display contract</h3>
+<p>When a renderer encounters an <code>Attachment</code> block it MUST:</p>
+<ol><li>Display a download card with at minimum:</li></ol>
+<p>   - The declared <code>name</code>    - The declared <code>mime</code>    - The declared <code>size</code> (rendered human-readable)    - A short prefix of the <code>blake3</code> hash (for user-level inspection)</p>
+<ol><li>Provide an explicit user action that triggers download. There MUST</li></ol>
+<p>   be no automatic download on render.</p>
+<ol><li>After download, the renderer MUST recompute BLAKE3 of the bytes</li></ol>
+<p>   and refuse to hand the file to the OS if the hash does not match    the manifest.</p>
+<h3>4.2 What the renderer MUST NOT do</h3>
+<ul><li>MUST NOT decode the attachment content for preview.</li><li>MUST NOT trust the bytes' magic-number-derived MIME over the</li></ul>
+<p>  manifest-declared MIME.</p>
+<ul><li>MUST NOT pass the bytes to an in-process parser library.</li></ul>
+<p>The renderer's only legitimate operations on the bytes are: (a) hash verification, and (b) handoff to the operating system.</p>
+<h3>4.3 OS handoff</h3>
+<p>On Android, handoff uses <code>Intent.ACTION_VIEW + FileProvider URI + grantUriPermission</code>. The target app is chosen by the system based on the manifest-declared MIME.</p>
+<p>On the HTTPS gateway, handoff is simply browser download via <code>Content-Disposition: attachment</code>.</p>
+<p>On <code>btpview</code> (CLI), the file is written to <code>~/Downloads/</code> and a path is printed; no exec.</p>
+<h2>5. MIME allowlist</h2>
+<p>Implementations SHOULD limit <code>AttachmentRef.mime</code> to the following registered set. Documents declaring other MIME types MAY be rejected at decode time, MUST be rejected at render time:</p>
+<table><thead><tr><th>Category</th><th>Allowed MIME types</th></tr></thead><tbody><tr><td>Documents</td><td><code>application/pdf</code>, <code>application/vnd.openxmlformats-officedocument.wordprocessingml.document</code> (.docx), <code>application/msword</code> (.doc), <code>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</code> (.xlsx), <code>application/vnd.ms-excel</code> (.xls), <code>application/vnd.openxmlformats-officedocument.presentationml.presentation</code> (.pptx), <code>application/vnd.oasis.opendocument.text</code> (.odt), <code>application/vnd.oasis.opendocument.spreadsheet</code> (.ods), <code>application/epub+zip</code>, <code>text/plain</code>, <code>text/csv</code>, <code>text/markdown</code></td></tr><tr><td>Archives</td><td><code>application/zip</code>, <code>application/x-tar</code>, <code>application/gzip</code>, <code>application/x-7z-compressed</code></td></tr><tr><td>Video</td><td><code>video/mp4</code>, <code>video/webm</code>, <code>video/x-matroska</code>, <code>video/quicktime</code>, <code>video/avi</code></td></tr><tr><td>Audio</td><td><code>audio/mpeg</code> (.mp3), <code>audio/mp4</code> (.m4a), <code>audio/ogg</code>, <code>audio/wav</code>, <code>audio/flac</code>, <code>audio/opus</code></td></tr><tr><td>Images (non-inline)</td><td><code>image/svg+xml</code>, <code>image/tiff</code>, <code>image/bmp</code>, <code>image/heic</code></td></tr></tbody></table>
+<p>The image types <strong>already inlinable</strong> as block types (<code>ImagePng</code>, <code>ImageJpeg</code>, <code>ImageGif</code>, <code>ImageWebp</code>, <code>ImageAvif</code>) are NOT in this list; use the inline block instead.</p>
+<p><code>application/javascript</code>, <code>text/html</code>, <code>application/x-msdownload</code>, <code>application/x-ms-installer</code>, and <code>application/x-executable</code> are explicitly forbidden. The renderer MUST refuse documents containing attachments with these MIME types.</p>
+<h2>6. Threat model</h2>
+<h3>6.1 Threats this design defeats</h3>
+<ul><li><strong>Origin compromise after signing.</strong> The attacker who controls only</li></ul>
+<p>  the origin server cannot modify any attachment because the BLAKE3   hash is signed in the manifest. Modified bytes fail the hash check   at the client.</p>
+<ul><li><strong>In-flight tampering.</strong> BTP transport already provides AEAD, so</li></ul>
+<p>  in-flight tampering is detected; even without it, the per-attachment   hash check at the client closes the gap.</p>
+<ul><li><strong>MIME confusion.</strong> The manifest's declared MIME is the only MIME</li></ul>
+<p>  the renderer uses; the bytes are never sniffed.</p>
+<ul><li><strong>Attachment-format RCEs.</strong> None of these can reach the BTP renderer</li></ul>
+<p>  because the BTP renderer never parses attachment content. The same   CVE in libpdfium or ffmpeg is now the OS-level reader's problem, not   BTP's — and crucially, the OS reader is the user's chosen, updated,   isolated tool.</p>
+<h3>6.2 Threats this design does NOT defeat</h3>
+<ul><li>**The OS-level reader has a vulnerability and the user opens the</li></ul>
+<p>  attachment.** Out of scope: this is identical to receiving a file   by Signal, email, or USB. BTP does not improve over those channels   for this case.</p>
+<ul><li><strong>The author of the document is malicious.</strong> If an author signs a</li></ul>
+<p>  PDF that exploits a PDF reader CVE, the chain of trust is intact;   the user simply trusted the wrong author. The fingerprint pinning   story applies: do not download attachments from origins you do not   trust.</p>
+<ul><li><strong>Disk exhaustion via large attachments.</strong> Operators must apply the</li></ul>
+<p>  per-origin and per-document caps in §2.3 / §2.4.</p>
+<h2>7. Backwards compatibility</h2>
+<p>A v0.6 client receiving a v0.7 document containing an <code>Attachment</code> block MUST reject the document with an "unknown block type" error (the existing closed-enum decode behaviour). v0.7 clients MUST accept v0.6 documents unchanged. There is no per-document version field because the variant set is the version.</p>
+<h2>8. Implementation checklist</h2>
+<table><thead><tr><th>Component</th><th>Change</th></tr></thead><tbody><tr><td><code>btp/doc.rs</code></td><td>Append <code>Attachment</code> variant; add <code>AttachmentRef</code> struct + cap constant; add encode/verify support</td></tr><tr><td><code>btp/doc.rs</code></td><td>Decode-time MIME-allowlist enforcement</td></tr><tr><td><code>btp-cli</code></td><td><code>doc new --attach NAME:MIME:PATH</code> flag (repeatable); writes <code>_a/&lt;hash&gt;</code> sibling files</td></tr><tr><td><code>btpd</code></td><td>Route <code>GET /_a/&lt;hex&gt;</code> with hash re-verification</td></tr><tr><td><code>gateway</code></td><td>Route <code>GET /attachments/&lt;hex&gt;?from=&lt;url&gt;</code> with full chain verification</td></tr><tr><td><code>btpview</code> (CLI)</td><td>Render attachment cards in the terminal; <code>--save-attachments &lt;dir&gt;</code> flag</td></tr><tr><td><code>btp-app</code></td><td>Render attachment cards; <code>ACTION_VIEW</code> handoff after BLAKE3 verify</td></tr></tbody></table>
+<p>Each MUST be accompanied by tests covering: well-formed flow, hash-mismatch rejection, oversized rejection, forbidden-MIME rejection, and traversal-attempt rejection on the <code>/_a/</code> route.</p>
+<hr>
+<p><em>Status: implemented in v0.7.0. See <code>CHANGELOG.md</code>.</em></p>
+<footer>
+  <p><em>In Code We Trust.</em></p>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
+     <a href="https://btp.securityops.co">btp.securityops.co</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
+     <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
+     <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
+</footer>
+</body>
+</html>

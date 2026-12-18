@@ -5,7 +5,7 @@
 //! The `EvelinTransport` is BTP's preferred transport from v0.6 onward.
 //! It implements the [`Transport`] trait by delegating record I/O to
 //! Evelin (the standalone post-quantum transport library at
-//! `git.securityops.co/cristiancmoises/evelin`).
+//! `git.securityops.com.br/cristiancmoises/evelin`).
 //!
 //! Evelin provides:
 //!
@@ -48,8 +48,8 @@
 //! v0.6 ships both `EvelinTransport` (default) and the deprecated
 //! `PqTransport`. Operators can select via `btpd --transport pq` to
 //! keep the old transport for one release cycle while they upgrade
-//! clients. v0.7 removes `PqTransport`. See
-//! `SPEC-EVELIN-MIGRATION.md`.
+//! clients. v0.7 removes `PqTransport`. See the v0.6/v0.7
+//! entries in `CHANGELOG.md`.
 
 use crate::stream::StreamId;
 use crate::transport::Transport;
@@ -464,7 +464,6 @@ pub mod mock {
 /// `crates/btp/src/evelin_real.rs` (added in v0.6.1 once Evelin's
 /// API is stable).
 ///
-/// See `SPEC-EVELIN-MIGRATION.md` § "Linking against Evelin".
 #[cfg(feature = "evelin-transport")]
 pub mod real {
     //! Placeholder for the real Evelin wiring.

@@ -4,9 +4,8 @@
 //! Kani (`cargo kani --tests`). They prove security properties of
 //! the production code by bounded model checking.
 //!
-//! See `FORMAL-VERIFICATION.md` at the repository root for details
-//! on running, interpreting failures, and the scope of what Kani
-//! does and does not prove.
+//! See `scripts/verify.sh --with-kani` and `README.md` for details
+//! on running Kani proofs and interpreting results.
 
 #![cfg(kani)]
 

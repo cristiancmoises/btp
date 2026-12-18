@@ -49,7 +49,7 @@
 //!   top.
 //! - **Option B**: Generate our own KAT vectors using `MlDsa87Signer`
 //!   directly and commit them. These verify BTP's exact wire format,
-//!   but they're "Anthropic vectors", not "NIST vectors", so they only
+//!   but they are self-generated vectors rather than NIST vectors, so they only
 //!   prove byte stability across BTP versions.
 //!
 //! Recommended: do both. NIST KAT proves we use ml-dsa correctly;

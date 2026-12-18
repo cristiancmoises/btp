@@ -48,12 +48,13 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html">Home</a><a href="README.html" class="current">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<nav class="top"><a href="index.html">Home</a><a href="README.html" class="current">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
 <h1>BTP — Berkeley Transport Protocol</h1>
+<p><a href="https://zenodo.org/badge/DOI/10.5281/zenodo.20278231.svg">![DOI</a>](https://doi.org/10.5281/zenodo.20278231) <a href="https://img.shields.io/badge/license-Apache--2.0-blue.svg">![License: Apache-2.0</a>](./LICENSE) <a href="https://img.shields.io/badge/spec-CC--BY--4.0-blue.svg">![Spec: CC-BY-4.0</a>](https://creativecommons.org/licenses/by/4.0/) <a href="https://img.shields.io/badge/status-pre--1.0-yellow.svg">![Status: pre-1.0</a>]() <a href="https://img.shields.io/badge/tests-204%2F204-brightgreen.svg">![Tests: 204/204</a>]() <a href="https://img.shields.io/badge/conformance-29%2F29-brightgreen.svg">![Conformance: 29/29</a>]()</p>
 <blockquote>A clean-break post-quantum successor to HTTP+TLS. Maintained by Cristian Cezar Moisés. Part of the SecurityOps ecosystem.</blockquote>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Project page</strong></td><td>&lt;https://btp.securityops.co&gt;</td></tr><tr><td><strong>Documentation</strong></td><td>&lt;https://btp.securityops.co/docs/&gt;</td></tr><tr><td><strong>Source</strong></td><td>&lt;https://git.securityops.co/cristiancmoises/btp&gt;</td></tr><tr><td><strong>License</strong></td><td>AGPL-3.0-or-later</td></tr><tr><td><strong>Contact</strong></td><td><a href="mailto:sac@securityops.co">sac@securityops.co</a></td></tr><tr><td><strong>OpenPGP key</strong></td><td>&lt;https://securityops.co/.well-known/security.asc&gt;</td></tr><tr><td><strong>Security policy</strong></td><td><a href="./SECURITY.html"><code>SECURITY.md</code></a> · &lt;https://securityops.co/.well-known/security.txt&gt;</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Project page</strong></td><td>&lt;https://btp.securityops.co&gt;</td></tr><tr><td><strong>Documentation</strong></td><td>&lt;https://btp.securityops.co/docs/&gt;</td></tr><tr><td><strong>Canonical source</strong></td><td>&lt;https://git.securityops.com.br/cristiancmoises/btp&gt;</td></tr><tr><td><strong>Mirrors</strong></td><td><a href="https://codeberg.org/berkeley/btp">Codeberg</a> · <a href="https://github.com/cristiancmoises/btp">GitHub</a></td></tr><tr><td><strong>License</strong></td><td>Apache-2.0 (impl) · CC-BY 4.0 (spec) · "BTP" registered trademark</td></tr><tr><td><strong>Trademark licensing</strong></td><td><a href="mailto:sac@securityops.co">sac@securityops.co</a></td></tr><tr><td><strong>Contact</strong></td><td><a href="mailto:sac@securityops.co">sac@securityops.co</a></td></tr><tr><td><strong>OpenPGP key</strong></td><td>&lt;https://securityops.co/.well-known/security.asc&gt;</td></tr><tr><td><strong>Security policy</strong></td><td><a href="./SECURITY.html"><code>SECURITY.md</code></a> · &lt;https://securityops.co/.well-known/security.txt&gt;</td></tr></tbody></table>
 <hr>
-<p><strong>Status:</strong> Reference implementation, v0.1-pre. <strong>213 tests green, 0 warnings, 0 <code>unsafe</code>.</strong> Ready for external review; not yet ready for production deployment. See <a href="./BTP-AUDIT-PER-SPRINT.html"><code>BTP-AUDIT-PER-SPRINT.md</code></a> for the per-sprint security audit narrative and <a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a> for the adversary model.</p>
+<p><strong>Status:</strong> Reference implementation, <strong>v0.7.0</strong> (pre-1.0). The wire format and document format are stable and conformance-tested against 29 MUST-level vectors, with <strong>0 <code>unsafe</code></strong> in <code>crates/btp/</code> safety-critical paths. The whitepaper is published on Zenodo with <a href="https://doi.org/10.5281/zenodo.20278231">DOI 10.5281/zenodo.20278231</a>. See <a href="./SPEC.html"><code>SPEC.md</code></a> for the normative specification, <a href="./DEPLOYMENT.html"><code>DEPLOYMENT.md</code></a> for VPS deployment, <a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a> for the adversary model, and <a href="./SECURITY.html"><code>SECURITY.md</code></a> for vulnerability disclosure.</p>
 <blockquote><strong>In Code We Trust.</strong></blockquote>
 <hr>
 <h2>Why a new protocol</h2>
@@ -78,45 +79,93 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 └──────────────────────────────────────┘</code></pre>
 <p>Identity is enforced at the <strong>application layer</strong>, not the transport layer. The PQ transport gives confidentiality and integrity for the channel only. Identity binding flows through: signed <code>.btp</code> document → author public key → KT log inclusion proof → witnessed STH → trust policy. This separation is the inverse of HTTPS+CT, which conflates channel and identity into TLS.</p>
 <hr>
+<h2>Documentation</h2>
+<table><thead><tr><th>Document</th><th>Scope</th></tr></thead><tbody><tr><td><a href="./SPEC.html"><code>SPEC.md</code></a></td><td>Normative BTP/v1 protocol specification (CC-BY 4.0)</td></tr><tr><td><a href="./SPEC-ATTACHMENTS-v0.7.html"><code>SPEC-ATTACHMENTS-v0.7.md</code></a></td><td>Attachment subsystem specification (v0.7+)</td></tr><tr><td><a href="./SPEC-WITNESS-BOOTSTRAP.html"><code>SPEC-WITNESS-BOOTSTRAP.md</code></a></td><td>Cosignature Witness Manifest (CWM) bootstrap spec</td></tr><tr><td><a href="./SPEC-OPERATOR-WITNESS-API.html"><code>SPEC-OPERATOR-WITNESS-API.md</code></a></td><td>Log operator and witness HTTP API contracts</td></tr><tr><td><a href="./SPEC-HTML-PROFILE.html"><code>SPEC-HTML-PROFILE.md</code></a></td><td>Sandboxed HTML profile v1 for <code>.btp</code> documents</td></tr><tr><td><a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a></td><td>Adversary model, guarantees, and out-of-scope properties</td></tr><tr><td><a href="./DEPLOYMENT.html"><code>DEPLOYMENT.md</code></a></td><td>Production VPS deployment, hardening, backup, and DR</td></tr><tr><td><a href="./SECURITY.html"><code>SECURITY.md</code></a></td><td>Vulnerability disclosure policy and PGP contact</td></tr><tr><td><a href="./TRADEMARK.html"><code>TRADEMARK.md</code></a></td><td>"BTP" trademark and conformance certification policy</td></tr><tr><td><a href="./CHANGELOG.html"><code>CHANGELOG.md</code></a></td><td>Versioned release history</td></tr><tr><td><a href="./crates/btp/tests/conformance/README.html"><code>crates/btp/tests/conformance/README.md</code></a></td><td>Conformance test suite (29 normative vectors)</td></tr><tr><td><a href="./crates/btplib-python/README.html"><code>crates/btplib-python/README.md</code></a></td><td>Official Python SDK (<code>btplib</code>, PyO3)</td></tr><tr><td><a href="./crates/btplib-js/README.html"><code>crates/btplib-js/README.md</code></a></td><td>Official JavaScript / WebAssembly SDK (<code>btplib</code>)</td></tr><tr><td><a href="./crates/btpview-gui/README.html"><code>crates/btpview-gui/README.md</code></a></td><td>Desktop graphical browser client (<code>btpview-gui</code>)</td></tr><tr><td><a href="./examples/docker-compose-quickstart.html"><code>examples/docker-compose-quickstart.md</code></a></td><td>Local full trust-loop Docker Compose guide</td></tr></tbody></table>
+<hr>
 <h2>What's in the repository</h2>
 <pre><code>btp/
 ├── README.md                       this file
 ├── SPEC.md                         normative protocol specification
+├── SPEC-ATTACHMENTS-v0.7.md        attachment subsystem (v0.7+)
 ├── SPEC-WITNESS-BOOTSTRAP.md       CWM (Cosignature Witness Manifest)
 ├── SPEC-OPERATOR-WITNESS-API.md    HTTP API contracts
 ├── SPEC-HTML-PROFILE.md            sandboxed HTML profile v1
 ├── THREAT-MODEL.md                 adversary model and out-of-scope properties
-├── BTP-AUDIT-PER-SPRINT.md         per-sprint security audit narrative
-├── RELEASE-CHECKLIST.md            v0.1 release gate
-├── RELEASE-NOTES-v0.1.md           draft release notes
-├── IANA-RR-TYPE-REQUEST.md         prepared RFC 6895 submission
+├── DEPLOYMENT.md                   operator deployment guide
 ├── SECURITY.md                     vulnerability disclosure policy
-├── CHANGELOG.md
+├── TRADEMARK.md                    "BTP" name trademark policy
+├── CHANGELOG.md                    versioned change history
+├── Cargo.toml                      Rust workspace (11 crates)
+├── Dockerfile                      multi-binary container image
+├── docker-compose.yml              local trust loop (operator + 3 witnesses + btpd)
+├── deny.toml                       cargo-deny license and dependency policy
 ├── crates/
-│   ├── btp/                        library (cryptography, frames, capabilities,
+│   ├── btp/                        core library (cryptography, frames, capabilities,
 │   │                               documents, KT log, transports, trust policy,
-│   │                               sandboxed HTML profile)
-│   ├── btp-bundle/                 trust-bundle assembly and operator/witness CLI
-│   ├── btp-cli/  →  btpctl         general command-line tool
-│   ├── btp-witness/                witness daemon (cosigning server)
-│   ├── btpd/     →  btpd           reference origin daemon
-│   └── btpview/  →  btpview        terminal renderer
+│   │                               sandboxed HTML profile, Kani proofs, fuzz targets,
+│   │                               conformance suite)
+│   ├── btp-bundle/                 trust-bundle assembly and operator/witness HTTP client
+│   ├── btp-cli/     →  btpctl      command-line tool &amp; conformance runner
+│   ├── btp-ffi/                    C/JNI foreign-function interface library
+│   ├── btp-log-operator/           key-transparency Merkle log operator daemon
+│   ├── btp-witness/                cosigning witness daemon
+│   ├── btpd/        →  btpd        reference origin daemon
+│   ├── btpview/     →  btpview     terminal renderer (lightweight)
+│   ├── btpview-gui/ →  btpview-gui desktop graphical client (Tauri, Linux/macOS/Windows)
+│   ├── btplib-python/              official Python SDK (PyO3 bindings)
+│   └── btplib-js/                  official JavaScript / WebAssembly SDK (wasm-bindgen)
+├── deploy/                         VPS install/uninstall scripts, nginx, systemd units
 ├── examples/
-│   ├── site/                       a sample .btp site (used in tests)
-│   └── docker-compose-quickstart.md
+│   ├── docker-compose-quickstart.md
+│   └── site/                       sample .btp site
+├── man/                            Unix manual pages (sections 1, 5, 8)
 ├── scripts/
-│   ├── build-docs.py               regenerates site/docs/ from .md
-│   └── demo-trust.sh               end-to-end trust-bundle demo
-├── site/                           the project landing page (HTML/CSS/JS, 10 languages)
-│   ├── index.html
-│   ├── README.md
-│   └── docs/                       generated from the .md files at root
-├── well-known/                     RFC 9116 disclosure files (security.txt etc.)
-├── .forgejo/workflows/             CI (Forgejo Actions)
-└── crates/btp/fuzz/                seven cargo-fuzz targets</code></pre>
-<p>Approximately 9,700 lines of Rust. Builds clean on rustc stable; fuzz targets require nightly.</p>
+│   ├── build-docs.py               regenerates site/docs/ from root .md files
+│   ├── demo-trust.sh               end-to-end trust-bundle demo
+│   └── verify.sh                   local verification pipeline (fmt, clippy, tests, Kani, fuzz)
+├── site/                           project landing page and generated HTML docs
+└── well-known/                     RFC 9116 disclosure metadata (security.txt)</code></pre>
+<p>Builds clean on <code>rustc</code> stable (pinned via <a href="./rust-toolchain.toml"><code>rust-toolchain.toml</code></a>); fuzz targets and MIRI require nightly.</p>
+<hr>
+<h2>Deploy to your VPS (5 minutes)</h2>
+<pre><code>ssh root@your-vps.example.com
+apt update &amp;&amp; apt install -y git
+git clone https://git.securityops.com.br/cristiancmoises/btp /opt/btp
+cd /opt/btp
+./deploy/install.sh</code></pre>
+<p>The install script provisions everything: builds binaries, creates unprivileged users, installs man pages, drops systemd units, configures nginx, and starts services. See <a href="./DEPLOYMENT.html"><code>DEPLOYMENT.md</code></a> for the full guide covering TLS certs, hardening, multi-host topology, backup/restore, and disaster recovery.</p>
+<p>After install:</p>
+<pre><code>man btpd                              # daemon docs
+man btpctl                            # CLI docs
+man btp                               # file format docs
+systemctl status btpd                 # service health
+journalctl -u btpd -f                 # live logs
+curl http://127.0.0.1:4434/health     # liveness probe</code></pre>
+<p>To uninstall: <code>./deploy/uninstall.sh</code> (add <code>--purge</code> to delete data).</p>
 <hr>
 <h2>Quickstart</h2>
+<p>There are three paths depending on your role:</p>
+<h3>Path 1 — Local full trust loop (Docker Compose)</h3>
+<p>Spins up 1 log operator (<code>btp-log-operator</code>), 3 independent witnesses (<code>btp-witness</code>), and 1 origin daemon (<code>btpd</code>) on a single host:</p>
+<pre><code>docker compose up --build</code></pre>
+<p>See <a href="./examples/docker-compose-quickstart.html"><code>examples/docker-compose-quickstart.md</code></a> for smoke-test endpoints and verification steps.</p>
+<h3>Path 2 — Read BTP pages (desktop GUI)</h3>
+<pre><code># Linux (Debian/Ubuntu)
+sudo apt install -y libwebkit2gtk-4.1-dev build-essential pkg-config libssl-dev
+cargo build --release -p btpview-gui
+
+# macOS
+xcode-select --install
+cargo build --release -p btpview-gui
+
+# Windows
+# Install Visual Studio Build Tools + Rust, then:
+cargo build --release -p btpview-gui
+
+# Run it
+./target/release/btpview-gui</code></pre>
+<p>See <a href="./crates/btpview-gui/README.html"><code>crates/btpview-gui/README.md</code></a> for bundling into AppImage / .app / MSI installers.</p>
+<h3>Path 3 — Hack on the protocol</h3>
 <p>The canonical release build is <strong>post-quantum only</strong>, no Ed25519 fallback:</p>
 <pre><code># 1. Build the post-quantum release binary
 cargo build --workspace --release --no-default-features
@@ -154,16 +203,49 @@ BTP_HOSTS=$PWD/btp.hosts ./target/release/btpctl fetch btp://example.btp/</code>
 <p>Out of scope: endpoint compromise, side channels in upstream crypto libraries, cryptanalytic breaks of FIPS 203 / 204 or BLAKE3, threshold witness collusion, traffic-analysis resistance beyond per-frame padding.</p>
 <p>Full treatment in <a href="./THREAT-MODEL.html"><code>THREAT-MODEL.md</code></a>.</p>
 <hr>
-<h2>Audit posture (end of sprint 76)</h2>
-<table><thead><tr><th>Severity</th><th>Open</th><th>Closed</th></tr></thead><tbody><tr><td>CRITICAL</td><td>0</td><td>—</td></tr><tr><td>HIGH</td><td>0</td><td>—</td></tr><tr><td>MEDIUM</td><td>0</td><td>8</td></tr><tr><td>LOW</td><td>5</td><td>7</td></tr><tr><td>INFO</td><td>0</td><td>9</td></tr></tbody></table>
-<p>All open LOWs are documented design choices, operational items (e.g. IANA assignment pending), or external dependencies. The per-sprint narrative is in <a href="./BTP-AUDIT-PER-SPRINT.html"><code>BTP-AUDIT-PER-SPRINT.md</code></a>.</p>
+<h2>Verification &amp; testing</h2>
+<p>Run the local verification pipeline (<code>cargo fmt</code>, <code>cargo clippy</code>, unit/property tests, <code>cargo audit</code>, <code>cargo deny</code>, and <code>unsafe</code> block check):</p>
+<pre><code>./scripts/verify.sh</code></pre>
+<p>Optional deeper stages (require their respective toolchains/vectors):</p>
+<pre><code>./scripts/verify.sh --with-kani    # bounded model checking (crates/btp/src/kani_proofs/)
+./scripts/verify.sh --with-miri    # undefined-behavior detection (nightly)
+./scripts/verify.sh --with-fuzz    # libFuzzer harnesses (crates/btp/fuzz/)
+./scripts/verify.sh --with-kat     # NIST FIPS 203/204 KAT runners</code></pre>
+<p>To run the normative conformance suite directly:</p>
+<pre><code>cargo test -p btp --test conformance_self --no-default-features</code></pre>
 <hr>
-<h2>What still stands between here and v0.1.0</h2>
-<p>The remaining work is operational, not implementation. See <a href="./RELEASE-CHECKLIST.html"><code>RELEASE-CHECKLIST.md</code></a> for the structured list. The short version:</p>
-<ul><li>Recruit 5+ independent witness operators across 3+ jurisdictions</li><li>Submit the IANA DNS RRTYPE assignment request per <a href="./IANA-RR-TYPE-REQUEST.html"><code>IANA-RR-TYPE-REQUEST.md</code></a> (formal channel: <code>dns-rrtype-applications@ietf.org</code>)</li><li>Run the nightly fuzz workflow 14 consecutive nights with zero new findings</li><li>Independent reproducible-build verification by a third party</li><li>External security audit</li></ul>
+<h2>What still stands between here and v1.0</h2>
+<p>The remaining work is operational, not implementation:</p>
+<ul><li>Recruit 5+ independent witness operators across 3+ jurisdictions</li><li>Submit the IANA DNS RRTYPE assignment request (<code>dns-rrtype-applications@ietf.org</code>, per RFC 6895)</li><li>Run the nightly fuzz workflow 14 consecutive nights with zero new findings</li><li>Independent reproducible-build verification by a third party</li><li>External security audit by an independent cryptography reviewer</li><li><strong>First non-reference implementation to certify against the conformance suite</strong> (<a href="./crates/btp/tests/conformance/"><code>crates/btp/tests/conformance/</code></a> — 29 normative test vectors; reference implementation passes 29/29 MUST-level)</li></ul>
+<p>Of these six gates, the conformance suite is published and passing on the reference implementation; the remaining items are operational (recruitment, formal IANA submission, calendar time, third-party verification, and external audit).</p>
 <hr>
-<h2>License</h2>
-<p><a href="./LICENSE">AGPL-3.0-or-later</a>. The AGPL choice is consistent with the rest of the SecurityOps ecosystem and is intentional: any network operator running modified BTP code must publish their modifications under the same terms.</p>
+<h2>License &amp; trademark</h2>
+<p>BTP separates <strong>protocol</strong>, <strong>implementation</strong>, and <strong>brand</strong>:</p>
+<table><thead><tr><th>Asset</th><th>License</th><th>Why</th></tr></thead><tbody><tr><td>The protocol specification (<code>SPEC.md</code>)</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a></td><td>Anyone may copy, translate, or republish the spec, with attribution. Encourages independent implementations.</td></tr><tr><td>The reference implementation (<code>crates/*</code>)</td><td><a href="./LICENSE">Apache-2.0</a></td><td>Fork, modify, embed in proprietary products, ship commercially — no copyleft drag, no source-disclosure trigger.</td></tr><tr><td>The names "BTP" / "Berkeley Transport Protocol"</td><td><strong>Registered trademark</strong> of Security Ops</td><td>Protects end users from impostor implementations. See <a href="./TRADEMARK.html">TRADEMARK.md</a>.</td></tr></tbody></table>
+<p><strong>BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. The "BTP" name is a registered trademark of Security Ops (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite at <code>crates/btp/tests/conformance/</code>.</strong></p>
+<p>This is the same pattern used by Rust (Rust Foundation), Kubernetes (CNCF), and OpenSSL (OpenSSL Software Foundation): permissive impl license + protected trademark. Encourages adoption while preventing post-quantum-claiming forks that silently re-enable classical fallback.</p>
+<p>For trademark licensing, conformance certification, or general inquiries: &lt;sac@securityops.co&gt; (PGP: &lt;https://securityops.co/.well-known/security.asc&gt;).</p>
+<h3>Related projects under different licenses</h3>
+<ul><li><strong>Evelin</strong> (post-quantum transport library — separate repository at <code>git.securityops.com.br/cristiancmoises/evelin</code>) — <strong>AGPL-3.0-or-later + commercial</strong>. Strong copyleft; commercial license available.</li><li><strong>Zupt</strong> (compression codec — separate repository at <code>git.securityops.com.br/cristiancmoises/zupt</code>) — keeps its existing license.</li></ul>
+<p>The license difference is intentional: BTP is a protocol meant for wide adoption, so permissive. Evelin is an implementation of standardized PQ primitives, so AGPL gates commercial users into the dual-licensing conversation.</p>
+<hr>
+<h2>Citation</h2>
+<p>If you use BTP in academic or technical writing, please cite the whitepaper:</p>
+<p><a href="https://zenodo.org/badge/DOI/10.5281/zenodo.20278231.svg">![DOI</a>](https://doi.org/10.5281/zenodo.20278231)</p>
+<p>The v0.7.0 whitepaper is published on Zenodo with permanent DOI <strong><a href="https://doi.org/10.5281/zenodo.20278231">10.5281/zenodo.20278231</a></strong>.</p>
+<pre><code>@misc{moises2026btp,
+  author    = {Mois{\'e}s, Cristian Cezar},
+  title     = {{Berkeley Transport Protocol (BTP): A Post-Quantum
+                Application Substrate with Witness-Anchored Identity}},
+  year      = {2026},
+  publisher = {Zenodo},
+  version   = {v0.7.0},
+  doi       = {10.5281/zenodo.20278231},
+  url       = {https://doi.org/10.5281/zenodo.20278231}
+}</code></pre>
+<p>Plain-text:</p>
+<blockquote>Moisés, C. C. (2026). <em>Berkeley Transport Protocol (BTP): A Post-Quantum Application Substrate with Witness-Anchored Identity</em> (v0.7.0). Zenodo. https://doi.org/10.5281/zenodo.20278231</blockquote>
+<p>The whitepaper text is CC-BY 4.0; the reference implementation is Apache-2.0. The "BTP" name remains a registered trademark of Security Ops — see <a href="./TRADEMARK.html">TRADEMARK.md</a>.</p>
 <hr>
 <h2>Acknowledgements</h2>
 <p>BTP is built directly on:</p>
@@ -173,9 +255,9 @@ BTP_HOSTS=$PWD/btp.hosts ./target/release/btpctl fetch btp://example.btp/</code>
 <p><em>In Code We Trust.</em></p>
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

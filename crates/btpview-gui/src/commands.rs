@@ -88,7 +88,7 @@ pub fn app_info() -> AppInfo {
         name: String::from("BTPView"),
         version: String::from(env!("CARGO_PKG_VERSION")),
         project_url: String::from("https://btp.securityops.co"),
-        repo_url: String::from("https://git.securityops.co/cristiancmoises/btp"),
+        repo_url: String::from("https://git.securityops.com.br/cristiancmoises/btp"),
         contact_email: String::from("sac@securityops.co"),
     }
 }

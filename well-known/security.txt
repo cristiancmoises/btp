@@ -30,4 +30,4 @@ Expires: 2027-05-14T23:18:01.000Z
 #
 # Maintainer: Cristian Cezar Moisés
 # Project page: https://btp.securityops.co
-# Repository:   https://git.securityops.co/cristiancmoises/btp
+# Repository:   https://git.securityops.com.br/cristiancmoises/btp

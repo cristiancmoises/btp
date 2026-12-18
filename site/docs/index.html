@@ -48,16 +48,17 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html" class="current">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html">Changelog</a></nav>
+<nav class="top"><a href="index.html" class="current">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="DEPLOYMENT.html">Deployment</a><a href="SECURITY.html">Security</a><a href="TRADEMARK.html">Trademark</a><a href="CHANGELOG.html">Changelog</a></nav>
 <h1>BTP Documentation</h1>
 <p>The Berkeley Transport Protocol — post-quantum, capability-secured,
-no certificate authorities. v0.1 reference implementation.</p>
+no certificate authorities. v0.7.0 reference implementation.</p>
 
 <h2>Read</h2>
-<ul><li><a href="README.html"><strong>README</strong></a> — <em>&gt; A clean-break post-quantum successor to HTTP+TLS</em></li><li><a href="SPEC.html"><strong>Spec</strong></a> — <em>&gt; The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**,</em></li><li><a href="SPEC-WITNESS-BOOTSTRAP.html"><strong>Witness bootstrap</strong></a> — <em>The BTP trust model requires that every origin&#x27;s signing key appear in a Merkle log whose Signed Tree Heads (STHs) are c</em></li><li><a href="SPEC-OPERATOR-WITNESS-API.html"><strong>Operator + witness API</strong></a> — <em>The BTP trust chain (CWM → witnessed STH → KT log inclusion proof → signed `</em></li><li><a href="SPEC-HTML-PROFILE.html"><strong>HTML profile</strong></a> — <em>This document specifies the exact subset of HTML that BTP renderers</em></li><li><a href="THREAT-MODEL.html"><strong>Threat model</strong></a> — <em>production</em></li><li><a href="IANA-RR-TYPE-REQUEST.html"><strong>IANA RR request</strong></a> — <em>This document is the **prepared application** for an IANA DNS</em></li><li><a href="BTP-AUDIT-PER-SPRINT.html"><strong>Audit</strong></a> — <em>This document supplements `BTP-AUDIT</em></li><li><a href="RELEASE-NOTES-v0.1.html"><strong>v0.1 notes</strong></a> — <em>A clean-break, post-quantum, capability-secured successor to HTTP+TLS</em></li><li><a href="RELEASE-CHECKLIST.html"><strong>Release checklist</strong></a> — <em>This document captures everything that must happen between the</em></li><li><a href="SECURITY.html"><strong>Security</strong></a> — <em>&lt;https://securityops</em></li><li><a href="CHANGELOG.html"><strong>Changelog</strong></a> — <em>All notable changes to BTP are recorded here</em></li></ul>
+<ul><li><a href="README.html"><strong>README</strong></a> — <em>[![DOI](https://zenodo</em></li><li><a href="SPEC.html"><strong>Spec</strong></a> — <em>&gt; The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**,</em></li><li><a href="SPEC-ATTACHMENTS-v0.7.html"><strong>Attachments</strong></a> — <em>&gt; *Companion spec to `SPEC</em></li><li><a href="SPEC-WITNESS-BOOTSTRAP.html"><strong>Witness bootstrap</strong></a> — <em>The BTP trust model requires that every origin&#x27;s signing key appear in a Merkle log whose Signed Tree Heads (STHs) are c</em></li><li><a href="SPEC-OPERATOR-WITNESS-API.html"><strong>Operator + witness API</strong></a> — <em>The BTP trust chain (CWM → witnessed STH → KT log inclusion proof → signed `</em></li><li><a href="SPEC-HTML-PROFILE.html"><strong>HTML profile</strong></a> — <em>This document specifies the exact subset of HTML that BTP renderers</em></li><li><a href="THREAT-MODEL.html"><strong>Threat model</strong></a> — <em>production</em></li><li><a href="DEPLOYMENT.html"><strong>Deployment</strong></a> — <em>This document is the canonical guide for deploying BTP on a Linux VPS</em></li><li><a href="SECURITY.html"><strong>Security</strong></a> — <em>&lt;https://securityops</em></li><li><a href="TRADEMARK.html"><strong>Trademark</strong></a> — <em>- The **BTP protocol** is freely implementable by anyone, under the</em></li><li><a href="CHANGELOG.html"><strong>Changelog</strong></a> — <em>BTP documents can now reference external files of arbitrary type — PDF,</em></li></ul>
 
 <h2>Source</h2>
-<p>Repository: <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a></p>
+<p>Canonical repository: <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a></p>
+<p>Mirrors: <a href="https://codeberg.org/berkeley/btp">Codeberg</a> · <a href="https://github.com/cristiancmoises/btp">GitHub</a></p>
 <p>Demo origin: <code>btp://newworld.btp/</code></p>
 <p>Project page: <a href="https://btp.securityops.co/">btp.securityops.co</a></p>
 
@@ -68,9 +69,9 @@ no certificate authorities. v0.1 reference implementation.</p>
 
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

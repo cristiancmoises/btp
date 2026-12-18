@@ -37,6 +37,7 @@ crates/btplib-js/pkg-web/
 # Local development artefacts
 *.log
 *.tmp
+*.7z
 local/
 scratch/
 

@@ -157,7 +157,7 @@ $('infobtn').addEventListener('click', async () => {
     <p><strong>Source:</strong> <a id="lnkRepo" href="#"></a></p>
     <p><strong>Contact:</strong> <a id="lnkMail" href="#"></a></p>
     <hr>
-    <p class="muted">AGPL-3.0-or-later · In Code We Trust.</p>
+    <p class="muted">Apache-2.0 · In Code We Trust.</p>
   `;
   // Fill in via textContent / href so user-supplied data (if it ever
   // becomes user-supplied) cannot leak through innerHTML.

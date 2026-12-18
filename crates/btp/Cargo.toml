@@ -28,8 +28,8 @@ dev-ed25519 = ["dep:ed25519-dalek"]
 
 # Sprint 7 — Evelin transport adapter.
 # When enabled, BTP can use Evelin (the standalone post-quantum
-# transport at git.securityops.co/cristiancmoises/evelin) as its
-# wire-layer transport. See SPEC-EVELIN-MIGRATION.md.
+# transport at git.securityops.com.br/cristiancmoises/evelin) as its
+# wire-layer transport. See CHANGELOG.md (v0.6/v0.7).
 #
 # Currently this feature only activates the `real::` module
 # placeholder; the adapter trait + in-tree mock are always available

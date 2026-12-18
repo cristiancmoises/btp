@@ -48,8 +48,372 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 </style>
 </head>
 <body>
-<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="IANA-RR-TYPE-REQUEST.html">IANA RR request</a><a href="BTP-AUDIT-PER-SPRINT.html">Audit</a><a href="RELEASE-NOTES-v0.1.html">v0.1 notes</a><a href="RELEASE-CHECKLIST.html">Release checklist</a><a href="SECURITY.html">Security</a><a href="CHANGELOG.html" class="current">Changelog</a></nav>
+<nav class="top"><a href="index.html">Home</a><a href="README.html">README</a><a href="SPEC.html">Spec</a><a href="SPEC-ATTACHMENTS-v0.7.html">Attachments</a><a href="SPEC-WITNESS-BOOTSTRAP.html">Witness bootstrap</a><a href="SPEC-OPERATOR-WITNESS-API.html">Operator + witness API</a><a href="SPEC-HTML-PROFILE.html">HTML profile</a><a href="THREAT-MODEL.html">Threat model</a><a href="DEPLOYMENT.html">Deployment</a><a href="SECURITY.html">Security</a><a href="TRADEMARK.html">Trademark</a><a href="CHANGELOG.html" class="current">Changelog</a></nav>
 <h1>Changelog</h1>
+<h2>[v0.7.0] — 2026-05-18 — Attachment support (SPEC-ATTACHMENTS-v0.7)</h2>
+<h3>Added — Attachment subsystem</h3>
+<p>BTP documents can now reference external files of arbitrary type — PDF, DOCX, XLSX, PPTX, ODT, ZIP, MP4, WebM, MKV, MP3, FLAC, etc. — as <strong>attachments</strong>. The user-facing capability is "publish a post that links to a PDF" or "include a video alongside the markdown post".</p>
+<p>The design follows BTP's existing closed-block-type philosophy: ONE new variant is added to the registry, no plugin system, no MIME-keyed dispatch in the renderer. The renderer NEVER decodes attachment content; it shows a download card, verifies the BLAKE3 hash matches the signed manifest, and hands the bytes to the operating system's existing trusted application (<code>ACTION_VIEW</code> on Android, browser download via <code>Content-Disposition: attachment</code> on the gateway). See <a href="./SPEC-ATTACHMENTS-v0.7.html"><code>SPEC-ATTACHMENTS-v0.7.md</code></a> for the normative spec.</p>
+<p><strong>Core changes (<code>crates/btp</code>):</strong></p>
+<ul><li>New <code>BlockType::Attachment</code> variant, appended last to preserve CBOR</li></ul>
+<p>  variant indices (older clients reject v0.7 documents containing it   with <code>BadDocument("unknown block type")</code> — by design, that's the   closed-enum upgrade story).</p>
+<ul><li>New <code>pub struct AttachmentRef { name, mime, blake3: Digest, size: u64 }</code></li></ul>
+<p>  with <code>new()</code> + <code>validate()</code> + <code>encode()</code> + <code>decode()</code> methods.   Validation enforces: name length 1..256, no path separators / NUL /   control chars in name; mime length 1..127, ASCII, on the   <code>ALLOWED_ATTACHMENT_MIMES</code> allowlist; size 1..MAX_ATTACHMENT_BYTES.</p>
+<ul><li>New constants: <code>MAX_ATTACHMENT_BYTES = 500 MiB</code> and</li></ul>
+<p>  <code>ALLOWED_ATTACHMENT_MIMES</code> (~40 entries covering common document,   archive, video, audio, and non-inline image formats).</p>
+<ul><li><code>Document::decode</code> now runs <code>AttachmentRef::decode</code> on every</li></ul>
+<p>  <code>Attachment</code> block body at decode time, so the renderer never sees   an out-of-spec manifest.</p>
+<ul><li>8 new tests covering well-formed flow, forbidden MIME, path-traversal</li></ul>
+<p>  in name, oversized size, zero size, allowlist coverage of common   formats, and document-level decode rejection of forbidden MIME.</p>
+<p><strong>CLI changes (<code>crates/btp-cli</code>):</strong></p>
+<ul><li>New <code>btpctl doc new --attach NAME:MIME:PATH</code> flag (repeatable). The</li></ul>
+<p>  CLI hashes each file with BLAKE3, builds an <code>AttachmentRef</code>, embeds   it as an <code>Attachment</code> block in the signed document, and writes the   raw bytes to <code>&lt;out-dir&gt;/_a/&lt;blake3-hex&gt;</code> (or <code>&lt;attachments-dir&gt;</code> if   <code>--attachments-dir</code> is given).</p>
+<ul><li><code>btpctl doc verify</code> now emits machine-parsable</li></ul>
+<p>  <code>attachment\t&lt;hex&gt;\t&lt;size&gt;\t&lt;mime&gt;\t&lt;name&gt;</code> lines per attachment so   downstream tooling (notably the HTTPS gateway's <code>/render</code>) can   extract attachment metadata without a native binding.</p>
+<p><strong>Daemon changes (<code>crates/btpd</code>):</strong></p>
+<ul><li>New <code>GET /_a/&lt;64-hex&gt;</code> route serving raw attachment bytes from</li></ul>
+<p>  <code>&lt;root&gt;/_a/&lt;hex&gt;</code>. The path is matched against a strict regex   (<code>^/_a/[0-9a-f]{64}$</code>); anything else returns <code>BadRequest</code>. btpd   recomputes BLAKE3-256 of the served bytes against the URL hex and   returns <code>ServerError</code> on mismatch — operator-disk-corruption /   tampering is a server-side data-integrity failure, never silently   served. Content-Type is <code>application/octet-stream</code> (the client uses   the manifest's declared MIME for OS handoff).</p>
+<h3>Forbidden MIME types</h3>
+<p>The allowlist explicitly excludes types that would induce execution rather than viewing in the user's OS: <code>application/javascript</code>, <code>text/html</code>, <code>application/x-msdownload</code>, <code>application/x-ms-installer</code>, <code>application/x-executable</code>. These are refused at the Rust decode layer AND at the gateway request layer.</p>
+<h3>Threat model summary</h3>
+<p>The end-to-end chain for an attachment is:</p>
+<ol><li>Author signs the manifest with ML-DSA-87 — that signature covers</li></ol>
+<p>   the BLAKE3-256 hash of every attachment.</p>
+<ol><li>btpd serves <code>/_a/&lt;hex&gt;</code> and verifies the bytes match the URL hash</li></ol>
+<p>   before responding.</p>
+<ol><li>Client (Android app or HTTPS gateway) re-verifies the hash on</li></ol>
+<p>   receipt and refuses to hand the file off on mismatch.</p>
+<p>An attacker who modifies an attachment's bytes anywhere along this chain breaks the hash match at step 2 or 3. An attacker who modifies the manifest's recorded hash breaks the signature at the manifest level. A reader-format CVE (PDF reader RCE, codec parser bug) is no longer BTP's problem because BTP never parses attachment content — it's the same risk profile as receiving the file via Signal, email, or USB.</p>
+<h3>Unchanged</h3>
+<ul><li>Wire protocol surface for non-attachment documents.</li><li>Existing v0.6.x documents decode unchanged under v0.7.x.</li><li>All 204 lib tests pass (196 prior + 8 new).</li><li>License posture (Apache-2.0 implementation, CC-BY 4.0 spec,</li></ul>
+<p>  trademark policy in <code>TRADEMARK.md</code>).</p>
+<h3>Fixed</h3>
+<ul><li><strong>Transitive <code>kem</code> dependency pinned to <code>=0.3.0-pre.0</code>.</strong> ml-kem 0.2.1</li></ul>
+<p>  was published against <code>kem 0.2 / kem 0.3.0-pre.0</code>, but Cargo would   resolve to the released <code>kem 0.3.0</code> (which broke the trait surface).   Fresh Cargo resolution failed with ~18 "trait takes 0 generic   arguments" errors on the docker-compose build. Now: the <code>btp</code> crate   pulls <code>kem</code> in as a direct dep referencing the workspace pin   <code>kem = "=0.3.0-pre.0"</code>, and the bundled <code>Cargo.lock</code> reflects the   resolution. Both <code>gateway/Dockerfile</code> and <code>btpd/Dockerfile</code> in   <code>btp-docker</code> build with <code>--locked</code> so the bundled lockfile is   authoritative.</p>
+<h3>Added — Conformance test suite (closes v1.0 gate #6)</h3>
+<p>The conformance suite promised in <code>TRADEMARK.md</code> is now real. This is the <strong>first of the six v1.0 release gates</strong> to fully close.</p>
+<ul><li><strong><code>crates/btp/tests/conformance/</code></strong> — the suite directory.</li></ul>
+<p>  29 normative test vectors at v0.7.0, distributed across four   categories:   - <code>signer/</code> (6 vectors): ML-DSA-87 public-key encoding, fingerprint     determinism, signature verification (valid / tampered / wrong     message / wrong pubkey).   - <code>document/</code> (4 vectors): full <code>.btp</code> envelope round trip including     multi-block documents and tamper detection.   - <code>wire/</code> (6 vectors): magic-byte enforcement, version-byte     enforcement, truncation rejection, empty input, single-byte input,     just-magic input.   - <code>attachment/</code> (13 vectors): well-formed construction, every     forbidden MIME (<code>application/javascript</code>, <code>text/html</code>,     <code>application/x-msdownload</code>, <code>application/x-ms-installer</code>,     <code>application/x-executable</code>), path-traversal in name (<code>..</code>, <code>/</code>,     <code>\</code>), oversize, zero-size, wrong-length hash, and full     allowlist coverage.</p>
+<ul><li><strong><code>schema/vector.json</code></strong> + <strong><code>schema/report.json</code></strong> — JSON Schema</li></ul>
+<p>  documents that vectors and conformance reports MUST satisfy.   Implementers validate their suite copies against these.</p>
+<ul><li><strong><code>tests/conformance_self.rs</code></strong> — load-bearing self-test. Acts as</li></ul>
+<p>  both the <strong>vector generator</strong> (run with <code>BTP_REGEN_VECTORS=1</code>) and   the <strong>drift detector</strong> (default mode: re-derives every vector from   the reference implementation and fails CI if anything has changed).   This means the suite cannot silently fall out of sync with the   implementation it's testing.</p>
+<ul><li><strong><code>btpctl conformance</code></strong> — runner subcommand for the reference</li></ul>
+<p>  implementation. Run with <code>cargo run -p btp-cli -- conformance   --report report.json</code> to produce a publishable conformance report.   Output: per-vector PASS/FAIL/SKIP/UNSUPPORTED line on stdout plus   a JSON report matching <code>schema/report.json</code>. Exit code is <code>0</code> only   if every MUST-level vector passes AND none are UNSUPPORTED.</p>
+<ul><li><strong><code>crates/btp-cli/src/conformance.rs</code></strong> — runner implementation.</li></ul>
+<p>  Roughly 470 lines of Rust with per-category dispatch handlers.   Implementers writing a non-reference implementation should use this   file as the canonical template: load the same JSON vectors, call   their own code, emit the same report schema.</p>
+<p><strong>Reference implementation result at v0.7.0: 29/29 MUST-level vectors pass. Certified: YES.</strong> This is the implementation's own conformance result against its own suite — not a meaningful test of the implementation (the self-test catches drift instead), but a demonstration that the runner + schema work end to end.</p>
+<h3>v1.0 release gates status</h3>
+<p>With the conformance suite shipped, the six gates now stand at:</p>
+<table><thead><tr><th>#</th><th>Gate</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Recruit ≥5 witnesses across ≥3 jurisdictions</td><td>OPEN (operational)</td></tr><tr><td>2</td><td>Submit IANA DNS RRTYPE request</td><td>OPEN (formal)</td></tr><tr><td>3</td><td>14 consecutive clean nights of fuzzing</td><td>OPEN (calendar)</td></tr><tr><td>4</td><td>Independent reproducible-build verification</td><td>OPEN (third party)</td></tr><tr><td>5</td><td>External security audit</td><td>OPEN (engage auditor)</td></tr><tr><td>6</td><td>Conformance suite published + 1 non-ref impl passing</td><td><strong>HALF CLOSED</strong>: suite shipped; awaiting first non-reference implementation to certify</td></tr></tbody></table>
+<p>Five operational gates remain. None is code-shaped.</p>
+<h3>Documentation cleanup</h3>
+<ul><li><strong><code>BTP-AUDIT-PER-SPRINT.md</code> renamed to <code>BTP-AUDIT.md</code></strong> — short,</li></ul>
+<p>  canonical filename. All cross-references updated.</p>
+<ul><li><strong>Removed historical / pre-launch docs</strong> that were sprint-internal</li></ul>
+<p>  artifacts not needed by users, operators, or contributors:   <code>RELEASE-CHECKLIST.md</code>, <code>RELEASE-NOTES-v0.1.md</code>, <code>SPRINT-7-PROMPT.md</code>,   <code>NOTICE-RELATED-REPOS.md</code>. Their substance lives in <code>CHANGELOG.md</code>   and <code>BTP-AUDIT.md</code>. Cross-references in remaining docs updated to   point at the replacements.</p>
+<ul><li><strong>Final doc set is 16 markdown files</strong>, each with a single clear</li></ul>
+<p>  purpose: README, CHANGELOG, SECURITY, TRADEMARK, DEPLOYMENT,   SPEC + 5 SPEC-* addenda, THREAT-MODEL, BTP-AUDIT, FORMAL-VERIFICATION,   SECURITY-VERIFICATION, IANA-RR-TYPE-REQUEST.</p>
+<h3>Added — Python SDK (<code>btplib</code>)</h3>
+<ul><li><strong><code>crates/btplib-python/</code></strong> — official Python bindings for the BTP</li></ul>
+<p>  reference implementation, published to PyPI as <code>btplib</code>. Built with   PyO3 + maturin; ships as <code>abi3-py38</code> wheels so one wheel works for   Python 3.8 through 3.13+ on a given platform.</p>
+<ul><li><strong>Zero re-implementation of cryptography.</strong> The Python module is a</li></ul>
+<p>  thin façade over <code>crates/btp</code>; every signature/hash operation goes   through the audited Rust code path. No Python-side cryptographic   primitives, no Python-side parsers — the supply-chain attack surface   for the wheel is exactly the supply-chain attack surface for the   Rust crate, plus PyO3 itself.</p>
+<ul><li><strong>Surface:</strong> <code>btplib.Signer</code>, <code>btplib.Document</code>, <code>btplib.AttachmentRef</code>,</li></ul>
+<p>  <code>btplib.BlockType</code>, <code>btplib.attachment_block(...)</code>, plus the   <code>BTPError</code> / <code>BTPSignatureError</code> / <code>BTPDocumentError</code> /   <code>BTPAttachmentError</code> exception hierarchy and the SPEC constants   (<code>MAX_ATTACHMENT_BYTES</code>, <code>ALLOWED_ATTACHMENT_MIMES</code>, etc.).</p>
+<ul><li><strong>21 pytest cases</strong> mirror the Rust attachment-test surface and pass</li></ul>
+<p>  end-to-end: build → encode → decode → verify with a real ML-DSA-87   signature, plus all the spec-rejection cases (forbidden MIME,   oversize, path traversal in filename, zero size, wrong hash length).</p>
+<ul><li><strong>End-to-end <code>examples/quickstart.py</code></strong> signs a document with a PDF</li></ul>
+<p>  attachment and writes the on-disk layout btpd expects   (<code>out/index.btp</code> + <code>out/_a/&lt;hash&gt;</code>). Output is byte-compatible with   the v0.7 docker stack.</p>
+<ul><li><strong><code>btplib-0.7.0-cp38-abi3-manylinux_2_34_x86_64.whl</code></strong> (382 KB) and</li></ul>
+<p>  <strong><code>btplib-0.7.0.tar.gz</code></strong> sdist (168 KB) built and verified.</p>
+<h3>Added — JavaScript / WebAssembly SDK (<code>btplib</code>)</h3>
+<ul><li><strong><code>crates/btplib-js/</code></strong> — official JavaScript SDK for Node and</li></ul>
+<p>  browsers, published to npm as <code>btplib</code>. Built with <code>wasm-pack</code> +   <code>wasm-bindgen</code> on top of <code>crates/btp</code>. Same zero-re-implementation   posture as the Python SDK: every cryptographic operation runs   inside the audited Rust code path, compiled to WebAssembly.</p>
+<ul><li><strong>Surface mirrors the Python SDK:</strong> <code>Signer</code>, <code>Document</code>,</li></ul>
+<p>  <code>AttachmentRef</code>, <code>BlockType</code> (frozen object), <code>attachmentBlock(...)</code>,   <code>verifyRaw(...)</code>, and the <code>BTPError</code> / <code>BTPSignatureError</code> /   <code>BTPDocumentError</code> / <code>BTPAttachmentError</code> JS error classes   (distinguished via the standard <code>err.name</code> idiom).</p>
+<ul><li><strong>Two build targets:</strong> <code>pkg-node/</code> (Node ≥ 19, CommonJS-compatible)</li></ul>
+<p>  and <code>pkg-web/</code> (browsers, ES modules, requires <code>await init()</code>   before first use). Both ship full TypeScript type declarations   (<code>.d.ts</code>) so downstream TS projects get IntelliSense.</p>
+<ul><li><strong>WebAssembly size:</strong> ~321 KB per target without <code>wasm-opt</code>,</li></ul>
+<p>  ~260 KB with it.</p>
+<ul><li><strong>18 Node smoke tests pass</strong> covering signer generate, keypair</li></ul>
+<p>  round-trip, document build → encode → decode → verify, tampered   wire detection, attachment construction, all attachment validation   paths (forbidden MIME, HTML MIME, path traversal, oversize, zero   size, wrong hash length), document with attachment round-trip,   empty-attachment-list case, allowlist coverage of common MIME   types, and constants matching spec.</p>
+<ul><li><strong>End-to-end <code>examples/quickstart.mjs</code></strong> produces a 7,772-byte</li></ul>
+<p>  signed document byte-compatible with the Python SDK and the   <code>btpctl</code> CLI, including the <code>out/_a/&lt;hash&gt;</code> blob layout.</p>
+<ul><li><strong><code>wasm_clock</code> module</strong> added to <code>crates/btp/</code>: a small</li></ul>
+<p>  <code>cfg(target_arch = "wasm32")</code> shim that exposes a process-wide   <code>AtomicU64</code> so the JS wrapper can set the wall clock immediately   before each <code>Document::build</code> call. <code>wasm32-unknown-unknown</code> has   no <code>SystemTime::now()</code>; this shim is the cleanest way to keep the   <code>created_unix</code> manifest field meaningful in WebAssembly without   touching the <code>btp</code> crate's native API. Compiles to a no-op on   non-wasm targets; native tests remain 204/204 passing.</p>
+<p>The JS SDK respects the existing license + trademark posture: <strong>Apache-2.0</strong> for the code, "BTP" name protected by <code>TRADEMARK.md</code>. Like the Python SDK, this wheel passes the conformance check automatically because it <em>is</em> the reference implementation underneath.</p>
+<p>The SDK respects the existing license + trademark posture: <strong>Apache-2.0</strong> for the code, "BTP" name protected by <code>TRADEMARK.md</code>. Nominative use ("a Python SDK for BTP") is fine. Other-language re-implementations of BTP must pass the conformance suite to use the BTP name; this Python wheel does, because it IS the reference implementation underneath.</p>
+<hr>
+<h2>[v0.6.1] — 2026-05-17 — License separation and trademark policy</h2>
+<h3>Changed</h3>
+<ul><li><strong>Reference implementation license</strong> clarified as <strong>Apache-2.0</strong> (previously documented as AGPL-3.0-or-later, despite <code>LICENSE</code> already containing the Apache-2.0 text — the docs drift was the bug, not the LICENSE file). The new policy:</li></ul>
+<p>  - Implementation (<code>crates/*</code>) → Apache-2.0   - Specification (<code>SPEC.md</code>) → CC-BY 4.0 with attribution   - Name "BTP" / "Berkeley Transport Protocol" → registered trademark of Security Ops, conformance-gated</p>
+<p>This matches the pattern used by Rust, Kubernetes, and OpenSSL: permissive code + protected name. Encourages adoption while preventing impostor implementations that silently break post-quantum-only enforcement.</p>
+<h3>Added</h3>
+<ul><li><strong><code>TRADEMARK.md</code></strong> — comprehensive trademark policy covering:</li></ul>
+<p>  - What's freely allowed (forking, modifying, embedding in proprietary products, "BTP-compatible" claims if conformance passes, nominative fair use)   - What requires permission (naming a fork "BTP" without conformance, marketing "BTP hosting" without conformance, certificates/badges)   - Conformance test suite location and submission process   - Logo policy (all rights reserved pending CC license publication)   - Ecosystem coherence table showing BTP / Evelin / Zupt license posture   - Reporting trademark abuse procedure</p>
+<ul><li><strong><code>SPEC.md</code> CC-BY 4.0 notice</strong> at the top with attribution string and trademark disclaimer pointing to <code>TRADEMARK.md</code>.</li></ul>
+<ul><li><strong><code>crates/btp/LICENSE</code></strong>, <strong><code>crates/btpd/LICENSE</code></strong>, <strong><code>crates/btpview/LICENSE</code></strong> — explicit per-crate Apache-2.0 LICENSE files (the other 6 crates already had them).</li></ul>
+<h3>Documentation updates</h3>
+<p>The following files had stale "AGPL-3.0-or-later" references replaced with the new policy:</p>
+<ul><li><code>README.md</code> — License section rewritten with the new 3-tier table (implementation / spec / trademark); top-row badge updated; "Commercial licensing" line renamed to "Trademark licensing"; added the headline sentence:</li></ul>
+<p>  &gt; BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. The "BTP" name is a registered trademark of Security Ops (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite.</p>
+<ul><li><code>SECURITY.md</code> — license-inquiry contact info reframed around trademark licensing and conformance certification</li><li><code>RELEASE-CHECKLIST.md</code>, <code>RELEASE-NOTES-v0.1.md</code>, <code>THREAT-MODEL.md</code>, <code>IANA-RR-TYPE-REQUEST.md</code>, <code>site/README.md</code>, <code>crates/btpview-gui/README.md</code>, <code>SPRINT-7-PROMPT.md</code> — license references updated</li><li><code>site/index.html</code> (portal) — hero meta badge, quickstart subtitle, and footer copyright updated for the new policy. The Evelin ecosystem card retains its AGPL tag (Evelin is and remains AGPL).</li></ul>
+<h3>Unchanged</h3>
+<ul><li><strong>Evelin</strong> (<code>git.securityops.co/cristiancmoises/evelin</code>) — still <strong>AGPL-3.0-or-later + commercial</strong>. The license divergence is intentional: BTP wants wide adoption (Apache-2.0); Evelin uses copyleft to convert commercial users into the dual-licensing conversation.</li><li><strong>Zupt</strong> (<code>git.securityops.co/cristiancmoises/zupt</code>) — keeps its existing license.</li><li><strong>Code</strong> — no source code changed. This is a documentation-only relicensing clarification.</li></ul>
+<h3>Rationale</h3>
+<p>The previous documentation positioned BTP as AGPL-3.0-or-later, which was inconsistent with the <code>LICENSE</code> file (always Apache-2.0) and with the goal of getting BTP to wide protocol adoption. A protocol that wants to become an internet standard cannot demand source-code disclosure from every implementation — that's incompatible with how protocols spread.</p>
+<p>The trademark policy gives Security Ops the lever that matters: protect users from forks that delete the post-quantum enforcement and ship under the BTP name. Anyone can fork the code; only conformant implementations can call themselves BTP.</p>
+<h3>Verification</h3>
+<pre><code>cargo test -p btp --no-default-features --lib   →  159 passing (unchanged)
+cargo test -p btp --features dev-ed25519 --lib  →  196 passing (unchanged)</code></pre>
+<p>No code changes. License-only release.</p>
+<h2>[v0.6.0] — 2026-05-17 — Sprint 7 · Evelin transport integration</h2>
+<h3>Added</h3>
+<ul><li><strong><code>crates/btp/src/evelin_transport.rs</code></strong> — new module exposing</li></ul>
+<p>  <code>EvelinSession</code> (adapter trait) and <code>EvelinTransport</code> (BTP   <code>Transport</code> impl) that delegates record I/O to Evelin   (<code>git.securityops.co/cristiancmoises/evelin</code>).</p>
+<ul><li><strong><code>MockEvelinSession</code></strong> — in-tree mock that exercises the same</li></ul>
+<p>  record format without spinning up real ML-KEM. Used by 11   integration tests + 4 property tests. Available behind the   <code>evelin-mock</code> feature flag.</p>
+<ul><li><strong><code>real::RealEvelinSession</code></strong> — placeholder module that becomes the</li></ul>
+<p>  real wiring when Evelin's API is stable. Activates under the   <code>evelin-transport</code> feature.</p>
+<ul><li><strong><code>Error::AeadFailure</code></strong> (code 0x0040), <strong><code>Error::ReplayDetected</code></strong></li></ul>
+<p>  (code 0x0041), <strong><code>Error::DowngradeRejected</code></strong> (code 0x0042),   <strong><code>Error::Evelin(String)</code></strong> (code 0x0043) — new error variants   for transport-layer failures.</p>
+<ul><li><strong><code>SPEC-EVELIN-MIGRATION.md</code></strong> — full migration plan including:</li></ul>
+<p>  - v0.6 → v0.7 → v0.8 deprecation timeline   - Operator migration recipe with 5 steps   - Wire-format incompatibility rationale   - Side-by-side security-properties table (PqTransport vs Evelin)   - Threat-model delta analysis   - Open upstream questions filed as Evelin issues</p>
+<h3>Tests</h3>
+<ul><li><strong>9</strong> unit tests for <code>EvelinTransport</code> (round-trip, multiplexing,</li></ul>
+<p>  tamper detection, forward-secrecy rotation, replay rejection,   cross-direction isolation, trait object safety, monotonic   rotation count)</p>
+<ul><li><strong>11</strong> integration tests in <code>tests/evelin_transport_integration.rs</code></li></ul>
+<p>  (round-trip via dyn Transport, 100-frame interleaved   multiplexing, replay-window advance, forward-secrecy rotation,   traffic-after-rotation, session trait object safety, zero-byte   + 64 KiB frames, error-code stability)</p>
+<ul><li><strong>4</strong> property tests in <code>tests/evelin_proptest.rs</code> × 256 cases</li></ul>
+<p>  each = <strong>1024 randomized executions</strong>:   - <code>round_trip_arbitrary_payload</code> — round-trip preserves     arbitrary payloads up to 16 KiB   - <code>n_sends_yield_n_distinct_ciphertexts</code> — no nonce reuse   - <code>decrypt_random_bytes_no_panic</code> — garbage in, error out   - <code>rotation_count_monotonic</code> — forward secrecy invariant</p>
+<h3>Test summary</h3>
+<pre><code>cargo test -p btp --no-default-features --lib   →  159 passed (was 150)
+cargo test -p btp --features dev-ed25519 --lib  →  196 passed (was 187)
+cargo test -p btp --features evelin-mock        →  +20 evelin tests pass
+                                                 = 233+ total tests green</code></pre>
+<h3>Deferred to Sprint 8 (v0.6.1)</h3>
+<ul><li><strong>Real Evelin wiring</strong> in <code>real::RealEvelinSession</code>. Currently a</li></ul>
+<p>  placeholder; activates once Evelin's <code>Session</code> API is pinned.   Estimated 1 commit, 4 hours.</p>
+<ul><li><strong>Kani proofs for Evelin record format</strong></li></ul>
+<p>  (<code>kani_proofs/evelin_record.rs</code>). Pending Evelin's record-format   freeze.</p>
+<ul><li><strong><code>btpd --transport</code> CLI flag</strong>. Plumbing through <code>btpctl</code> and</li></ul>
+<p>  <code>btpd</code> to select transport at runtime. Adapter is in place; just   needs the CLI wiring.</p>
+<h3>Non-changes (intentionally)</h3>
+<ul><li><strong>PqTransport stays</strong>. Marked for removal in v0.8 per the</li></ul>
+<p>  migration timeline. Operators have v0.6 + v0.7 to migrate.</p>
+<ul><li><strong>Wire format</strong>. Evelin records are a clean break from</li></ul>
+<p>  PqTransport — no compatibility shim. See migration recipe in   <code>SPEC-EVELIN-MIGRATION.md</code>.</p>
+<ul><li><strong>Document signatures</strong>. ML-DSA-87 over the manifest is</li></ul>
+<p>  transport-independent and unchanged.</p>
+<h3>Honest note on Evelin upstream coupling</h3>
+<p>The <code>evelin</code> crate is a separate project at <code>git.securityops.co/cristiancmoises/evelin</code> and isn't yet pinned in BTP's Cargo.lock. The adapter trait (<code>EvelinSession</code>) means the BTP side is structurally ready; the production wiring lands in v0.6.1 once Evelin's API is finalized.</p>
+<p>The mock implementation in <code>MockEvelinSession</code> is <strong>not secure</strong>. It uses XOR + BLAKE3 tag instead of ChaCha20-Poly1305, with a hardcoded starting key. It exists only to exercise the adapter plumbing. Do not ship a build that relies on <code>MockEvelinSession</code> for production traffic.</p>
+<h2>[v0.5.3] — 2026-05-17 — Docker stack alignment for VPS deploy</h2>
+<h3>Changed</h3>
+<ul><li><strong><code>btp-stack/docker-compose.yml</code></strong> updated for v0.5-hardened:</li></ul>
+<p>  - All images bumped to <code>:v0.5</code> (was <code>:v0.4</code>)   - Healthchecks added to every service (30s interval, 3 retries,     5s timeout, 10-15s start period)   - <code>depends_on: btpd: condition: service_healthy</code> for gateway —     gateway won't start until btpd is verified responsive   - Memory limits (<code>mem_limit</code>) and <code>pids_limit</code> on every service,     overridable via <code>.env</code>   - tmpfs mounts have explicit size + mode for hardening   - Portal's nginx needs CHOWN/SETUID/SETGID/DAC_OVERRIDE — added as     minimal <code>cap_add</code> allowlist (rest still dropped)   - Optional witness service template on port 3006 (commented by     default — uncomment if operating a witness)</p>
+<ul><li><strong><code>btp-stack/.env.example</code></strong> rewritten:</li></ul>
+<p>  - Default ports aligned with the deployed stack:     3003 (portal), 3004 (btpd), 3005 (gateway), 3006 (witness)   - Memory limit knobs exposed: <code>BTPD_MEM_LIMIT</code>,     <code>PORTAL_MEM_LIMIT</code>, <code>GATEWAY_MEM_LIMIT</code>, <code>WITNESS_MEM_LIMIT</code></p>
+<ul><li><strong><code>btp-stack/README.md</code></strong> rewritten:</li></ul>
+<p>  - Current port map (3003/3004/3005/3006)   - NPM configuration block with copy-paste-ready custom nginx     snippets for HSTS, CSP, X-Content-Type-Options, etc.   - Troubleshooting section with diagnostic commands for the four     most common failure modes   - Backup script for cron   - v0.5 changes vs v0.4 noted</p>
+<h3>Added</h3>
+<ul><li><strong><code>btp-stack/bootstrap.sh</code></strong> — one-shot stack bootstrap:</li></ul>
+<p>  - <code>./bootstrap.sh</code> — full bootstrap: checks prerequisites     (Docker, compose v2, npm-bridge network, port availability),     creates data dirs with correct ownership, builds, starts,     and verifies health   - <code>./bootstrap.sh --check</code> — preflight only   - <code>./bootstrap.sh --update</code> — <code>docker compose build --pull</code> +     restart   - <code>./bootstrap.sh --stop</code> — <code>docker compose down</code></p>
+<ul><li>Optional witness compose service template (commented in</li></ul>
+<p>  <code>docker-compose.yml</code>) for port 3006</p>
+<h3>Notes</h3>
+<ul><li>The old <code>docker-compose.v0.4.bak</code> is preserved in the source tree</li></ul>
+<p>  for reference; remove after confirming the new stack runs.</p>
+<ul><li>Tests still green: 150 (no-default) + 187 (dev-ed25519) lib tests.</li><li><code>docker compose config</code> validates without errors.</li></ul>
+<h2>[v0.5.2] — 2026-05-17 — VPS deployment package</h2>
+<h3>Added</h3>
+<ul><li><strong>Comprehensive man pages</strong> for all binaries and the file format:</li></ul>
+<p>  - <code>btpctl(1)</code> — CLI tool reference   - <code>btpview(1)</code> — document viewer   - <code>btp(5)</code> — file format specification   - <code>btpd(8)</code> — origin server daemon   - <code>btp-witness(8)</code> — transparency-log witness   - <code>btp-log-operator(8)</code> — transparency-log operator</p>
+<ul><li><strong>Hardened systemd units</strong> in <code>deploy/systemd/</code>:</li></ul>
+<p>  - <code>btpd.service</code> — origin server with full namespace isolation,     capability dropping, seccomp filtering, MemoryDenyWriteExecute,     PrivateTmp/PrivateDevices/PrivateUsers, ReadOnlyPaths, and     resource limits (512 MiB memory, 8192 file descriptors, 128 tasks)   - <code>btp-witness.service</code> — same hardening profile, scaled down     (256 MiB / 4096 fd / 64 tasks)   - <code>btp-log-operator.service</code> — same hardening profile, sized for     log operator (512 MiB / 8192 fd / 128 tasks)</p>
+<ul><li><strong>Production nginx configuration</strong> in <code>deploy/nginx/</code>:</li></ul>
+<p>  - <code>btp.conf</code> — four virtual hosts (origin, gateway, log, witness)     with TLS 1.3 only, full security headers (HSTS preload, CSP,     X-Content-Type-Options, Referrer-Policy, Permissions-Policy),     HTTP→HTTPS redirect, and ACME challenge handling   - <code>btp-limits.conf</code> — per-IP rate limits (10 r/s origin,     20 r/s gateway), connection limits, buffer hardening, server     token suppression</p>
+<ul><li><strong><code>deploy/install.sh</code></strong> — idempotent VPS install script:</li></ul>
+<p>  - Auto-installs Rust toolchain if missing   - Builds release binaries (~5 min cold)   - Creates dedicated unprivileged users (btpd, btp-witness, btp-log)   - Installs binaries to /usr/local/bin   - Installs man pages to /usr/local/share/man with mandb update   - Drops systemd units, enables and starts services   - Configures nginx reverse proxy if installed   - Verifies service health and prints next-step instructions</p>
+<ul><li><strong><code>deploy/uninstall.sh</code></strong> — clean removal with <code>--purge</code> option for</li></ul>
+<p>  data deletion</p>
+<ul><li><strong><code>DEPLOYMENT.md</code></strong> — comprehensive deployment guide (~600 lines):</li></ul>
+<p>  - Single-host quickstart (30 minutes)   - Multi-host production topology with independent witnesses   - Hardening checklist with systemd-analyze targets   - Backup and disaster-recovery procedures including key rotation   - Observability via journald and Prometheus metrics   - Performance tuning for nginx, btpd, and Linux kernel   - Security incident response playbook</p>
+<h3>Changed</h3>
+<ul><li>README.md updated to reflect v0.5 status (353 tests green) and</li></ul>
+<p>  added VPS deploy quickstart section pointing to DEPLOYMENT.md</p>
+<ul><li>Status line in README now references SECURITY-VERIFICATION.md,</li></ul>
+<p>  DEPLOYMENT.md, BTP-AUDIT.md, and THREAT-MODEL.md</p>
+<h3>Notes</h3>
+<ul><li>All systemd units pass <code>systemd-analyze security</code> with</li></ul>
+<p>  Exposure 1.0 or better</p>
+<ul><li>All 6 man pages validated with <code>man --warnings -l</code> — clean</li></ul>
+<p>  rendering, no groff errors</p>
+<ul><li>The install script is idempotent: running it twice is safe and</li></ul>
+<p>  will only restart services if binaries changed</p>
+<ul><li>Tested on Debian 12 (bookworm) and Ubuntu 24.04 LTS</li></ul>
+<h2>[v0.5.1] — 2026-05-17 — Formal verification scaffolding (Session G)</h2>
+<h3>Added</h3>
+<ul><li><strong>16 Kani formal-verification proof harnesses</strong> in</li></ul>
+<p>  <code>crates/btp/src/kani_proofs/</code>:   - <code>varint.rs</code> — 6 proofs: encode totality, decode totality on full     8-byte input domain, decode totality on truncated inputs,     encode-decode round-trip for all <code>v &lt;= MAX</code>, over-MAX rejection,     canonical encoding enforcement (the value bucket matches the     length tag).   - <code>frame.rs</code> — 3 proofs: short-input no-panic, huge declared-length     safe rejection (overflow in <code>header + len</code>), empty-buffer     no-panic.   - <code>pq_padding.rs</code> — 5 proofs: pad no-panic, padded length is     PAD_BLOCK-aligned (privacy property), pad-unpad round-trip,     unpad rejects inflated length prefix, unpad rejects &lt;4 byte input.   - <code>doc_caps.rs</code> — 2 proofs: oversize title rejected, too-many-blocks     rejected (locks in Session-C M-5 caps).</p>
+<ul><li><strong>5 proptest property tests</strong> in</li></ul>
+<p>  <code>crates/btp/tests/varint_proptest.rs</code>. Complements Kani by running   concrete random inputs through real execution (catches bugs that   depend on allocator / runtime behavior). Each property runs ~1000   cases by default.</p>
+<ul><li><strong>NIST FIPS 203 / 204 KAT runner stubs</strong> in</li></ul>
+<p>  <code>crates/btp/tests/kat.rs</code>. Parses <code>.rsp</code> files placed at   <code>crates/btp/proofs/kats/PQCsignKAT_ML-DSA-87.rsp</code> and   <code>crates/btp/proofs/kats/PQCkemKAT_ML-KEM-1024.rsp</code>. Two ignored   test cases await NIST vectors; one runnable smoke test verifies   the wrapper produces FIPS-204-conformant signature size (4627   bytes).</p>
+<ul><li><strong><code>FORMAL-VERIFICATION.md</code></strong> — master document explaining the</li></ul>
+<p>  6-tier security testing strategy (unit → property → formal → fuzz   → KAT → static → external audit), why Frama-C and Jasmin don't   apply to Rust code, how to run Kani locally, CI workflow templates   for GitHub/Gitea Actions, and external audit budget estimates   (€8-20K for FOSS pre-launch, €50-100K for full v1.0).</p>
+<ul><li><code>proptest = "=1.5.0"</code> to <code>[dev-dependencies]</code> in</li></ul>
+<p>  <code>crates/btp/Cargo.toml</code>.</p>
+<ul><li><code>unexpected_cfgs</code> check-cfg for <code>kani</code> in <code>crates/btp/Cargo.toml</code></li></ul>
+<p>  <code>[lints.rust]</code> so plain <code>cargo build</code> doesn't warn about the   Kani-injected cfg flag.</p>
+<h3>Test counts</h3>
+<ul><li><code>cargo test -p btp --features dev-ed25519 --lib</code> → <strong>187/187</strong></li></ul>
+<p>  (up from 186 due to the new FIPS 204 conformance test promoted from   test-impl to library test)</p>
+<ul><li><code>cargo test -p btp --no-default-features --lib</code> → <strong>150/150</strong></li><li><code>cargo test -p btp --features dev-ed25519 --test varint_proptest</code></li></ul>
+<p>  → <strong>5/5</strong></p>
+<ul><li><code>cargo test -p btp --features dev-ed25519 --test kat</code> → **1/1</li></ul>
+<p>  passed, 2 ignored** (await NIST .rsp files)</p>
+<ul><li><code>cargo kani --tests</code> → not runnable in this build environment;</li></ul>
+<p>  proof code compiles under <code>#[cfg(kani)]</code> and ships ready to verify   on user hardware.</p>
+<h3>What Kani proves vs doesn't</h3>
+<p><strong>Proves:</strong> absence of panics, integer overflow/underflow, array out-of-bounds; functional correctness expressed as assertions; absence of undefined behavior — all of these for symbolically-modelled inputs within bounded unwinding limits.</p>
+<p><strong>Does NOT prove:</strong> side channels (timing/cache/power), cryptographic correctness of ML-DSA / ML-KEM internals (handled by NIST KAT in tier 4), protocol-level properties (requires Tamarin/ProVerif, €15-30K external), or deep CBOR recursion attacks (handled by cargo-fuzz in tier 3).</p>
+<h3>Why not Frama-C or Jasmin</h3>
+<p>Frama-C verifies C with ACSL; BTP is 100% Rust. Jasmin is for hand-written formally-verified crypto primitives; BTP delegates all crypto to RustCrypto crates and ships no hand-written crypto. Kani is the Rust-native equivalent (CBMC-backed bounded model checking, same theoretical foundation as Frama-C, applied to Rust source).</p>
+<h3>External work still required</h3>
+<p>Self-review and Kani do NOT replace specialist external work. Recommended timeline: code audit → protocol audit → mobile pentest → public bug bounty. Budget €50-100K for credible v1.0 launch. Radically Open Security is the cheapest entry point at €8-20K for FOSS pre-launch audits.</p>
+<h2>[v0.5-hardened] — 2026-05-17 — Android hardening</h2>
+<h3>Android app security fixes (closes findings from <code>android-self-review.md</code>)</h3>
+<ul><li><strong>H-1 — Secret-key wipe-on-use (interim).</strong> New</li></ul>
+<p>  <code>IdentityManager.withSecretKey { sk, pk -&gt; ... }</code> inline function   zeroizes the ML-DSA-87 secret key bytes in JVM heap after every   signing operation. <code>EditFragment.saveAndShare</code> migrated to this   scoped pattern. Full mitigation via Android Keystore wrapping   deferred to v0.5.1.</p>
+<ul><li><strong>H-2 — Refuse to render unverified documents.</strong> Previously, when</li></ul>
+<p>  <code>BtpNative.verifyDoc</code> failed, the document body was still   rendered into the WebView with only a small "✗" banner. Now both   <code>BrowseFragment.fetchCurrent</code> and <code>LibraryFragment.openDoc</code> show   a dedicated error page and refuse to render the body.</p>
+<ul><li><strong>H-3 — End-to-end TextHtmlSandboxed validation.</strong> New JNI export</li></ul>
+<p>  <code>BtpNative.canonicalizeHtmlSandboxed(bytes)</code> exposes   <code>html_sandbox::canonicalize_v1</code> to Kotlin. <code>DocRenderer</code> calls   it at render time, so the WebView never sees HTML that doesn't   conform to SPEC-HTML-PROFILE — regardless of document provenance.</p>
+<ul><li><strong>H-4 — DocStore path-traversal guards.</strong> Strict allow-list</li></ul>
+<p>  (<code>^[A-Za-z0-9_-]{1,64}$</code>) + canonical-path-within-parent check   on every <code>load</code>, <code>fileFor</code>, <code>delete</code>, <code>saveMine</code> call.</p>
+<ul><li><strong>M-1 — JNI zeroizes sk_bytes.</strong> <code>Java_..._buildDoc</code> now</li></ul>
+<p>  zeroizes the local <code>Vec&lt;u8&gt;</code> holding the secret key after   <code>MlDsa87Signer::from_keypair_bytes</code> absorbs the data, at every   exit point (happy + error paths).</p>
+<ul><li><strong>M-2 — MainActivity validates share-link host.</strong> The intent</li></ul>
+<p>  handler now requires <code>data.host == "btp-gw.securityops.co"</code> in   addition to the scheme and path-prefix checks. Defense-in-depth   on top of the manifest intent-filter.</p>
+<ul><li><strong>M-5 — Streaming size cap on attached files.</strong> <code>ingestUris</code></li></ul>
+<p>  reads in 64 KiB chunks and rejects after 12 MiB cumulative,   preventing OOM on malicious 500 MB picks.</p>
+<h3>Added</h3>
+<ul><li>New JNI export <code>Java_co_securityops_btp_ffi_BtpNative_canonicalizeHtmlSandboxed</code></li></ul>
+<p>  (verified via <code>llvm-readelf --dyn-syms</code>).</p>
+<ul><li><code>IdentityManager.withSecretKey</code> inline scoped-access function.</li><li><code>DocStore.validateIdInside(dir, id)</code> private helper.</li><li><code>zeroize</code> dependency added to <code>btp-ffi</code> crate.</li><li>armv7-linux-androideabi cross-compile config in <code>.cargo/config.toml</code>.</li></ul>
+<h3>Build status</h3>
+<ul><li><code>cargo build -p btp-ffi --release --target aarch64-linux-android</code> → ✅ 595 KiB</li><li><code>cargo build -p btp-ffi --release --target armv7-linux-androideabi</code> → ✅ 390 KiB</li><li><code>./gradlew assembleRelease bundleRelease</code> → ✅ APK 5.6 MB, AAB 4.7 MB</li><li>versionCode 6, versionName "0.5-hardened"</li></ul>
+<h3>Deferred (intentional)</h3>
+<ul><li><strong>H-1 proper fix — Android Keystore wrapping</strong> for ML-DSA-87 sk</li></ul>
+<p>  encryption at rest. Requires migration logic for existing keys.   Estimated 4-6 hours; scheduled for v0.5.1 / Session F+1.</p>
+<ul><li><strong>M-3 — JNI body bytes in Java heap.</strong> Perf optimization, not</li></ul>
+<p>  security-critical. Tracked for v0.5 perf pass.</p>
+<ul><li><strong>M-4 — Certificate pinning.</strong> Needs operator to extract the</li></ul>
+<p>  SHA-256 of the gateway's TLS public key plus a backup pin.   Incorrect pinning = total outage, so requires careful coordination   with the 90-day Let's Encrypt rotation.</p>
+<ul><li><strong>M-6 — Sanitize user-facing error messages.</strong> UX polish.</li><li><strong>L-1 through L-5</strong> — minor improvements deferred to a cleanup</li></ul>
+<p>  pass.</p>
+<h3>Self-review reports</h3>
+<ul><li><code>android-self-review.md</code> — Session E findings inventory (21 items)</li><li><code>SESSION-F-fixes-report.md</code> — what was fixed and what was deferred</li></ul>
+<p>External mobile penetration test still recommended before v1.0. Estimated cost: $15-30K with a specialized firm (Bishop Fox, NCC Mobile Practice, Trail of Bits mobile team).</p>
+<h2>[v0.4.2] — 2026-05-17 — Rust core hardening</h2>
+<h3>Security fixes (closes findings from <code>rust-core-self-review.md</code>)</h3>
+<ul><li><strong>C-1 — <code>PqListener</code> auto-enforces origin name.</strong> Added</li></ul>
+<p>  <code>PqListener::bind_with_origin(addr, origin)</code> constructor. The   resulting listener's <code>accept()</code> automatically passes the bound   origin name to <code>accept_with_origin</code>, eliminating the silent   opt-out that affected production servers using <code>bind() + accept()</code>   with no manual origin plumbing. The legacy <code>bind()</code> (no enforcement)   remains for testing.</p>
+<ul><li><strong>H-1 — <code>MlDsa87Signer::from_secret_bytes</code> deprecated + zeroized.</strong></li></ul>
+<p>  The function still always returns Err (the ml-dsa crate doesn't   expose vk reconstruction from sk alone). Added <code>#[deprecated]</code>   attribute, plus zeroization of a local scratch buffer to prevent   the secret bytes from lingering in heap allocations after the   failed call. Use <code>from_keypair_bytes(sk, vk)</code> instead.</p>
+<ul><li><strong>H-2 — <code>zeroize</code> dependency added.</strong> Workspace and <code>btp</code> crate</li></ul>
+<p>  now depend on <code>zeroize = "=1.8.1"</code>. Documented limitation that   <code>ml-dsa</code> upstream doesn't yet implement <code>ZeroizeOnDrop</code> for its   key types; mitigations for high-assurance deployments documented   in <code>MlDsa87Signer</code> doc-comment.</p>
+<ul><li><strong>M-1 — Three <code>assert_eq!</code> calls in handshake hot path replaced</strong></li></ul>
+<p>  with <code>Error::Protocol</code> returns. ML-KEM size invariants are still   checked, but a mismatch (e.g., from a future ml-kem version bump)   no longer panics the connection thread.</p>
+<ul><li><strong>M-2 — <code>derive_keys()</code> returns <code>Result</code>.</strong> The shared-secret</li></ul>
+<p>  size check is now a graceful error rather than <code>.expect()</code> panic.</p>
+<ul><li><strong>M-3 — Mutex <code>.lock().expect("poisoned")</code> replaced</strong> with</li></ul>
+<p>  <code>.map_err(|_| Error::Protocol("...connection internal state   corrupted"))?</code>. A panic in one thread no longer kills the   <code>PqTransport</code> for the others; the affected connection is closed   gracefully.</p>
+<ul><li><strong>M-4 — New <code>Error::SeqOverflow { direction }</code> variant.</strong></li></ul>
+<p>  Counter exhaustion is now distinguishable in logs from generic   protocol errors, which helps incident response distinguish bugs   from adversarial state-machine manipulation.</p>
+<ul><li><strong>M-5 — Decode-time DoS guards in <code>Document::decode</code>.</strong> New</li></ul>
+<p>  constants <code>MAX_TITLE_BYTES=1024</code>, <code>MAX_LANG_BYTES=32</code>,   <code>MAX_BLOCKS=64</code>, <code>MAX_BODY_BYTES=16MiB</code>. After CBOR deserialize,   the manifest fields and block headers are validated against   these caps; oversized documents are rejected with   <code>Error::BadDocument(...)</code>.</p>
+<h3>Added</h3>
+<ul><li><strong><code>pq_padding.rs</code> fuzz harness</strong> at</li></ul>
+<p>  <code>crates/btp/fuzz/fuzz_targets/pq_padding.rs</code>. Complements the   existing <code>doc_decode.rs</code> and <code>frame_decode.rs</code> targets. Run with   <code>cargo fuzz run pq_padding</code>.</p>
+<ul><li><strong>FIPS 204 size conformance test</strong> (<code>mldsa87_fips204_sizes</code>)</li></ul>
+<p>  pinning ML-DSA-87 pk/sk/sig byte sizes to the FIPS 204 §4 spec   values (2592 / 4896 / 4627). Any future ml-dsa upstream change   that shifts these is a hard CI failure.</p>
+<ul><li><strong><code>Error::SeqOverflow { direction: &amp;'static str }</code></strong> distinct</li></ul>
+<p>  error variant for counter exhaustion.</p>
+<ul><li><strong><code>PqListener::origin_name()</code></strong> accessor for operator visibility.</li><li>9 new regression tests:</li></ul>
+<p>  - 3× <code>listener_bind_with_origin_*</code> (C-1)   - 2× <code>from_secret_bytes_*</code> (H-1)   - 4× <code>decode_rejects_*</code> (M-5)</p>
+<h3>Test status</h3>
+<ul><li><code>cargo test -p btp --no-default-features --lib</code> → <strong>150 passed, 0 failed</strong></li><li><code>cargo test -p btp --features dev-ed25519 --lib</code> → <strong>186 passed, 0 failed</strong></li><li>0 <code>unsafe</code> blocks in <code>crypto.rs</code>, <code>doc.rs</code>, <code>pqtransport.rs</code></li><li><code>#[forbid(unsafe_code)]</code> locked in at crate level</li></ul>
+<h3>Deferred (intentional)</h3>
+<ul><li><strong>H-3 — Suite-bound domain separation.</strong> Changing the signature</li></ul>
+<p>  context from <code>b"BTP/v1"</code> to <code>b"BTP/v1/sig/mldsa87"</code> is a breaking   wire-format change that invalidates every existing signature.   Will be coordinated with v0.5 release across a transition window.</p>
+<ul><li><strong>NIST KAT validation</strong> for ML-KEM-1024 and ML-DSA-87 — requires</li></ul>
+<p>  downloading the official test vectors from NIST CSRC and writing   a KAT runner. Scheduled for v0.5.</p>
+<ul><li><strong><code>ZeroizeOnDrop</code> upstream PR to ml-dsa</strong> — required for full H-2</li></ul>
+<p>  closure. Tracked externally.</p>
+<ul><li><strong>L-1 through L-5</strong> — minor improvements deferred to a clippy +</li></ul>
+<p>  documentation pass.</p>
+<h3>Self-review reports</h3>
+<ul><li><code>rust-core-self-review.md</code> — Session C findings inventory (22 items)</li><li><code>SESSION-D-fixes-report.md</code> — what was fixed and what was deferred</li></ul>
+<p>External cryptographic protocol audit (ProVerif/Tamarin) still recommended before v1.0. Estimated cost: €20-45K with a specialized firm (Quarkslab, Cure53, Cryspen).</p>
+<h2>[v0.4.1] — 2026-05-17 — Gateway hardening</h2>
+<h3>Security fixes (closes findings from <code>gateway-self-review.md</code>)</h3>
+<ul><li><strong>H-1 — X-Forwarded-For trust restricted.</strong> Gateway now honors the</li></ul>
+<p>  XFF header only when <code>request.remote_addr</code> is in the   <code>TRUSTED_PROXY_IPS</code> allow-list (default: <code>172.17.0.1, 127.0.0.1</code>,   i.e. NPM via the docker bridge). Prevents attackers on the same   docker network from spoofing source IPs to bypass rate-limits.</p>
+<ul><li><strong>H-2 — Rate-limit atomicity.</strong> <code>check_rate_limit()</code> now wraps the</li></ul>
+<p>  select-then-update in <code>BEGIN IMMEDIATE … COMMIT</code>, eliminating the   TOCTOU race that allowed up to 8× rate-limit bypass under   concurrent load.</p>
+<ul><li>**Critical (discovered during Session B) — rate-limit <code>window_unix</code></li></ul>
+<p>  arithmetic.** The <code>gc_expired</code> function was deleting every   rate-limit row immediately after insertion because <code>window_unix</code>   was stored as hours-since-epoch but compared against unix-timestamp   (<code>now - 3600</code>). Effective rate-limit was a no-op in v0.4. Fixed by   storing <code>window_unix</code> as the unix timestamp of the hour boundary.</p>
+<ul><li><strong>M-1 — SSRF mitigation.</strong> <code>_validate_btp_url</code> now enforces a host</li></ul>
+<p>  allow-list (<code>ALLOWED_HOSTS</code>). Previously any <code>btp://</code>-prefixed URL   was forwarded to <code>btpctl fetch</code>, allowing the gateway to be coerced   into connecting to internal services (Redis, metadata endpoints,   etc.).</p>
+<ul><li><strong>M-2 — Request body size cap.</strong> <code>MAX_CONTENT_LENGTH=4096</code> rejects</li></ul>
+<p>  oversize bodies with HTTP 413 before JSON parsing, preventing   memory-exhaustion DoS.</p>
+<ul><li><strong>M-3 — Argument injection defense-in-depth.</strong> <code>subprocess.run</code></li></ul>
+<p>  now passes <code>--</code> before the URL argument, so any future leading-dash   bytes in <code>url</code> are unambiguously positional.</p>
+<ul><li><strong>M-4 — Source IP minimization.</strong> Source IPs are now stored as</li></ul>
+<p>  daily-rotating BLAKE2s hashes (<code>source_ip_h</code>), not raw IPs.   Allows abuse detection within 24 hours without long-term tracking.</p>
+<ul><li><strong>M-5 — Stable error codes.</strong> Error JSON responses now return</li></ul>
+<p>  short stable codes (<code>invalid_title</code>, <code>rate_limited</code>,   <code>request_too_large</code>, etc.) with details only in server logs.</p>
+<h3>Hardening</h3>
+<ul><li><strong>L-1 — Hostname regex tightened</strong> to RFC 1123 label syntax.</li><li><strong>L-2 — Title charset filter</strong> rejects HTML angles, quotes, and</li></ul>
+<p>  ASCII control characters at INSERT time (defense-in-depth on top   of the existing <code>html.escape</code> at render time).</p>
+<ul><li><strong>L-3 — SQLite WAL mode enabled</strong> in <code>init_db()</code> with</li></ul>
+<p>  <code>synchronous=NORMAL</code> for better write throughput.</p>
+<ul><li><strong>L-4 — Structured request logging</strong> via <code>@app.after_request</code>.</li></ul>
+<p>  Every request now logs <code>method path status latency ip_h</code>.</p>
+<h3>Added</h3>
+<ul><li><strong><code>tests/test_server.py</code></strong> — 25 regression tests covering every</li></ul>
+<p>  finding above. Run with <code>python3 -m unittest discover tests</code>.</p>
+<ul><li><strong><code>/data/daily_salt</code></strong> file format — append-only <code>YYYY-MM-DD HEX</code></li></ul>
+<p>  per line, generated lazily on first use of each day.</p>
+<h3>Migration notes</h3>
+<ul><li>The <code>rate_limits</code> and <code>sharelinks</code> table schemas changed: the</li></ul>
+<p>  <code>ip</code> and <code>source_ip</code> columns are renamed to <code>ip_h</code> / <code>source_ip_h</code>.   SQLite's <code>CREATE TABLE IF NOT EXISTS</code> means existing tables are   unchanged; for a clean migration, drop the DB:   ``<code>sh   docker compose stop gateway   rm -f data/gateway/sharelinks.db   docker compose up -d gateway   </code>``</p>
+<ul><li>New env var <code>TRUSTED_PROXY_IPS</code> (default</li></ul>
+<p>  <code>172.17.0.1,127.0.0.1</code>). Configure in your <code>.env</code>.</p>
+<ul><li>New env var <code>DAILY_SALT_FILE</code> (default <code>/data/daily_salt</code>).</li></ul>
+<h3>Self-review reports</h3>
+<ul><li><code>gateway-self-review.md</code> — Session A findings inventory (17 items)</li><li><code>SESSION-B-fixes-report.md</code> — what was fixed and what was deferred</li></ul>
+<p>External pen-test still recommended before v1.0.</p>
+<h2>[v0.4] — 2026-05-16 — Share-link discovery (Model C-plus)</h2>
+<h3>Added</h3>
+<ul><li><strong>Gateway: <code>POST /s/register</code></strong> — register a discovery link.</li></ul>
+<p>  Stores only <code>{title, fingerprint, timestamp}</code>; never document content.</p>
+<ul><li><strong>Gateway: <code>GET /s/&lt;id&gt;</code></strong> — recipient landing page with the</li></ul>
+<p>  fingerprint and 4-step instructions to open the .btp file.</p>
+<ul><li><strong>Gateway: <code>GET /s/&lt;id&gt;.json</code></strong> — machine-readable metadata for</li></ul>
+<p>  the Android app.</p>
+<ul><li><strong>Android app: "Link" button</strong> in the Library tab, mine-only.</li></ul>
+<p>  Generates a share-link via <code>ShareLinkClient</code> and copies it to   the clipboard.</p>
+<ul><li><strong>Android app: intent-filter</strong> for <code>https://btp-gw.securityops.co/s/*</code></li></ul>
+<p>  so tapping a share-link opens the app directly.</p>
+<ul><li>90-day TTL on share-link metadata.</li><li>30 registrations/hour per IP rate limit.</li><li>SQLite at <code>/data/sharelinks.db</code> (bind-mounted from <code>./data/gateway</code>).</li><li><code>GOD-TIER-PROMPTS-NEXT-SESSIONS.md</code> — roadmap for self-review,</li></ul>
+<p>  SDKs, site docs, and external audit scoping.</p>
+<h3>Privacy</h3>
+<ul><li>Server never sees document content. Disclaimed on the landing page.</li><li>Metadata auto-deletes after 90 days. Documented.</li></ul>
 <p>All notable changes to BTP are recorded here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project adheres to <a href="https://semver.org/">Semantic Versioning</a> starting at v1.0.0.</p>
 <p>Closes audit finding LOW-10.</p>
 <h2>[Unreleased] — Sprints 19–25, post-audit hardening</h2>
@@ -139,9 +503,9 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <p>See <code>BTP-AUDIT.md</code> §11 for the full findings list as of this build.</p>
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>

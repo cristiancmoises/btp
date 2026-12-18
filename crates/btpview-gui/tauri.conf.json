@@ -22,7 +22,7 @@
     "bundle": {
       "active": true,
       "category": "Network",
-      "copyright": "2026 Cristian Cezar Moisés. AGPL-3.0-or-later.",
+      "copyright": "2026 Cristian Cezar Moisés. Apache-2.0.",
       "deb": {
         "depends": []
       },

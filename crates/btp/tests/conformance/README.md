@@ -163,5 +163,5 @@ rejected, report immediately:
 
 - For security issues: `sac@securityops.co` (private).
 - For interoperability issues: open a public issue at
-  <https://git.securityops.co/cristiancmoises/btp/issues> with the
+  <https://git.securityops.com.br/cristiancmoises/btp/issues> with the
   vector ID and the contradicting spec reference.

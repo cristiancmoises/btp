@@ -76,15 +76,14 @@ NAV_ORDER = [
     ("index.html", "Home"),
     ("README.html", "README"),
     ("SPEC.html", "Spec"),
+    ("SPEC-ATTACHMENTS-v0.7.html", "Attachments"),
     ("SPEC-WITNESS-BOOTSTRAP.html", "Witness bootstrap"),
     ("SPEC-OPERATOR-WITNESS-API.html", "Operator + witness API"),
     ("SPEC-HTML-PROFILE.html", "HTML profile"),
     ("THREAT-MODEL.html", "Threat model"),
-    ("IANA-RR-TYPE-REQUEST.html", "IANA RR request"),
-    ("BTP-AUDIT-PER-SPRINT.html", "Audit"),
-    ("RELEASE-NOTES-v0.1.html", "v0.1 notes"),
-    ("RELEASE-CHECKLIST.html", "Release checklist"),
+    ("DEPLOYMENT.html", "Deployment"),
     ("SECURITY.html", "Security"),
+    ("TRADEMARK.html", "Trademark"),
     ("CHANGELOG.html", "Changelog"),
 ]
 
@@ -232,9 +231,9 @@ def make_page(title: str, body_html: str, current_filename: str, output_dir: Pat
 {body_html}
 <footer>
   <p><em>In Code We Trust.</em></p>
-  <p>BTP — Berkeley Transport Protocol. AGPL-3.0-or-later.<br>
+  <p>BTP — Berkeley Transport Protocol. Apache-2.0 (implementation) · CC-BY 4.0 (specification).<br>
      <a href="https://btp.securityops.co">btp.securityops.co</a> ·
-     <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a> ·
+     <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a> ·
      <a href="mailto:sac@securityops.co">sac@securityops.co</a> ·
      <a href="https://securityops.co/.well-known/security.asc">PGP</a></p>
 </footer>
@@ -276,13 +275,14 @@ def make_index(repo_root: Path, output_dir: Path) -> str:
                          + '</li>')
     body = f"""<h1>BTP Documentation</h1>
 <p>The Berkeley Transport Protocol — post-quantum, capability-secured,
-no certificate authorities. v0.1 reference implementation.</p>
+no certificate authorities. v0.7.0 reference implementation.</p>
 
 <h2>Read</h2>
 <ul>{"".join(items)}</ul>
 
 <h2>Source</h2>
-<p>Repository: <a href="https://git.securityops.co/cristiancmoises/btp">git.securityops.co/cristiancmoises/btp</a></p>
+<p>Canonical repository: <a href="https://git.securityops.com.br/cristiancmoises/btp">git.securityops.com.br/cristiancmoises/btp</a></p>
+<p>Mirrors: <a href="https://codeberg.org/berkeley/btp">Codeberg</a> · <a href="https://github.com/cristiancmoises/btp">GitHub</a></p>
 <p>Demo origin: <code>btp://newworld.btp/</code></p>
 <p>Project page: <a href="https://btp.securityops.co/">btp.securityops.co</a></p>
 

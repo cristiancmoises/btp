@@ -34,7 +34,7 @@ Out of scope:
 
 ## Severity classification
 
-We use the [FIRST CVSS v3.1](https://www.first.org/cvss/v3-1/) framework augmented by the audit grading in `BTP-AUDIT.md`. Findings are triaged as CRITICAL / HIGH / MEDIUM / LOW / INFO with the same definitions used in the audit.
+We use the [FIRST CVSS v3.1](https://www.first.org/cvss/v3-1/) framework. Findings are triaged as CRITICAL / HIGH / MEDIUM / LOW / INFO.
 
 ## Coordinated disclosure
 

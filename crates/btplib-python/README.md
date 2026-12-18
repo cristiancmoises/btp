@@ -214,7 +214,7 @@ serialisation, and verification.** Out of scope for this package:
 ## Building from source
 
 ```sh
-git clone https://git.securityops.co/cristiancmoises/btp.git
+git clone https://git.securityops.com.br/cristiancmoises/btp.git
 cd btp/crates/btplib-python
 python -m venv .venv && . .venv/bin/activate
 pip install maturin
@@ -236,7 +236,7 @@ Apache-2.0. See [`LICENSE`](./LICENSE).
 **Trademark notice.** "BTP" and "Berkeley Transport Protocol" are
 registered trademarks of Security Ops (maintained by Cristian Cezar
 Moisés). The trademark policy lives in
-[`TRADEMARK.md`](https://git.securityops.co/cristiancmoises/btp/src/branch/main/TRADEMARK.md)
+[`TRADEMARK.md`](https://git.securityops.com.br/cristiancmoises/btp/src/branch/main/TRADEMARK.md)
 in the main BTP repository.
 
 Nominative fair use is fine — "this library implements BTP", "I built
@@ -260,8 +260,8 @@ Do not file public GitHub/Forgejo issues for security findings.
 ## Project links
 
 - **BTP project:** <https://btp.securityops.co>
-- **Source code:** <https://git.securityops.co/cristiancmoises/btp>
-- **Issues:** <https://git.securityops.co/cristiancmoises/btp/issues>
+- **Source code:** <https://git.securityops.com.br/cristiancmoises/btp>
+- **Issues:** <https://git.securityops.com.br/cristiancmoises/btp/issues>
 - **Author:** Cristian Cezar Moisés — `sac@securityops.co` —
   [LinkedIn](https://linkedin.com/in/cristiancezarmoises)
 

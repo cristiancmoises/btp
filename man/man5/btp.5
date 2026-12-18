@@ -98,7 +98,7 @@ Origin metadata: name, contact, key fingerprint, witness list.
 Application-defined bytes. Renderers ignore.
 .SH SIZE LIMITS
 The protocol enforces the following hard caps at parse time
-(formally verified by Kani; see SECURITY-VERIFICATION.md):
+(formally verified by Kani; see scripts/verify.sh --with-kani):
 .PP
 .RS
 .nf
@@ -176,4 +176,4 @@ RFC 8949 (CBOR), FIPS 204 (ML-DSA), FIPS 203 (ML-KEM).
 Cristian Cezar Moisés <sac@securityops.co>
 .SH COPYRIGHT
 The format specification is published under CC-BY-4.0. Reference
-implementation under AGPL-3.0-or-later.
+implementation under Apache-2.0.
