@@ -78,7 +78,10 @@ fn map_err(e: Error) -> JsValue {
         ),
         Error::BadDocument(msg) => {
             if msg.contains("Attachment") || msg.contains("attachment") {
-                js_error("BTPAttachmentError", &format!("BTP attachment error: {msg}"))
+                js_error(
+                    "BTPAttachmentError",
+                    &format!("BTP attachment error: {msg}"),
+                )
             } else {
                 js_error("BTPDocumentError", &format!("BTP document error: {msg}"))
             }
@@ -267,8 +270,7 @@ impl AttachmentRef {
             ));
         }
         let digest = Digest(blake3.try_into().expect("length checked above"));
-        let inner =
-            RustAttachmentRef::new(name, mime, digest, size as u64).map_err(map_err)?;
+        let inner = RustAttachmentRef::new(name, mime, digest, size as u64).map_err(map_err)?;
         Ok(AttachmentRef { inner })
     }
 
@@ -342,8 +344,8 @@ impl Document {
             rust_blocks.push((kind, body));
         }
 
-        let inner = RustDocument::build(title, &lang, &signer.inner, rust_blocks)
-            .map_err(map_err)?;
+        let inner =
+            RustDocument::build(title, &lang, &signer.inner, rust_blocks).map_err(map_err)?;
         Ok(Document { inner })
     }
 
@@ -460,9 +462,7 @@ pub fn verify_raw(pk_bytes: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), JsValue
         suite: Suite::MlDsa87,
         bytes: sig.to_vec(),
     };
-    UniversalVerifier
-        .verify(&pk, msg, &sig)
-        .map_err(map_err)
+    UniversalVerifier.verify(&pk, msg, &sig).map_err(map_err)
 }
 
 // ── Constants ───────────────────────────────────────────────────────
@@ -529,8 +529,7 @@ pub fn set_timestamp(seconds: f64) {
 //     handling beyond what RFC 4648 requires.
 
 fn base64_encode(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity((bytes.len() + 2) / 3 * 4);
     let mut i = 0;
     while i + 3 <= bytes.len() {

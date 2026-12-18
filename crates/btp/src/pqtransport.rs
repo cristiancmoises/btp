@@ -59,7 +59,7 @@
 //!   ML-DSA-87 signatures bind responses to a public key that the
 //!   client must independently anchor via the Key Transparency Log
 //!   ([`crate::ktlog`]). Without that anchor a passive eavesdropper
-//!   cannot decrypt, but an active MitM can substitute its own KEM key.
+//!   cannot decrypt, but an active `MitM` can substitute its own KEM key.
 //!   That's by design: identity belongs in the BTP layer, not here.
 //! - **Forward secrecy across sessions.** Each connection uses a fresh
 //!   ephemeral KEM keypair, so a compromise of long-term identity keys
@@ -99,7 +99,7 @@ pub struct PqTransport {
     send_aead: ChaCha20Poly1305,
     /// AEAD key for traffic this peer receives.
     recv_aead: ChaCha20Poly1305,
-    /// Direction byte mixed into outbound nonces (DIR_C2S on client, DIR_S2C on server).
+    /// Direction byte mixed into outbound nonces (`DIR_C2S` on client, `DIR_S2C` on server).
     send_dir: u8,
     /// Direction byte mixed into inbound nonces.
     recv_dir: u8,
@@ -159,11 +159,10 @@ impl PqTransport {
         //    you're connecting to via SNI-equivalent here), but they're
         //    bound into the transcript so substitution breaks AEAD.
         let on_bytes = origin_name.as_bytes();
-        if on_bytes.len() > 255 {
-            return Err(Error::Protocol("pq: origin_name too long (max 255 B)"));
-        }
+        let on_len = u8::try_from(on_bytes.len())
+            .map_err(|_| Error::Protocol("pq: origin_name too long (max 255 B)"))?;
         let mut hello = Vec::with_capacity(1 + on_bytes.len());
-        hello.push(on_bytes.len() as u8);
+        hello.push(on_len);
         hello.extend_from_slice(on_bytes);
         tcp.send(StreamId(0), &hello)?;
 
@@ -188,7 +187,7 @@ impl PqTransport {
         // 3. Decapsulate to recover shared secret.
         let ss = dk
             .decapsulate(&ct_arr)
-            .map_err(|_| Error::Protocol("pq: decapsulation failed"))?;
+            .map_err(|()| Error::Protocol("pq: decapsulation failed"))?;
         // M-1 (Session-C): defensive size check, never panic on cryptolib output.
         if ss.len() != SS_BYTES {
             return Err(Error::Protocol("pq: ss size invariant violated"));
@@ -240,7 +239,7 @@ impl PqTransport {
         let mut rng = OsRng;
         let (ct, ss) = ek_arr
             .encapsulate(&mut rng)
-            .map_err(|_| Error::Protocol("pq: encapsulation failed"))?;
+            .map_err(|()| Error::Protocol("pq: encapsulation failed"))?;
         let ct_bytes = ct.to_vec();
         // M-1 (Session-C): defensive size check.
         if ct_bytes.len() != CT_BYTES {
@@ -314,6 +313,9 @@ fn derive_keys(
     // including the asserted origin name. The origin is length-prefixed
     // to prevent ambiguity: "a" || "bc" must not hash equal to "ab" || "c".
     let mut h = blake3::Hasher::new();
+    // The origin name travels behind a one-byte length, so it is at most
+    // 255 bytes and always fits the u32 prefix.
+    #[allow(clippy::cast_possible_truncation)]
     h.update(&(origin_name.len() as u32).to_be_bytes());
     h.update(origin_name);
     h.update(ek_bytes);
@@ -340,15 +342,17 @@ fn derive_keys(
 /// 4-byte BE length prefix.
 const PAD_BLOCK: usize = 256;
 
-fn pad_plaintext(payload: &[u8]) -> Vec<u8> {
+fn pad_plaintext(payload: &[u8]) -> Result<Vec<u8>> {
     // Layout: [u32 BE actual_len][payload bytes][zero padding to PAD_BLOCK]
+    let actual_len =
+        u32::try_from(payload.len()).map_err(|_| Error::Protocol("pq: frame too large"))?;
     let inner_len = 4 + payload.len();
     let padded_len = inner_len.div_ceil(PAD_BLOCK) * PAD_BLOCK;
     let mut out = Vec::with_capacity(padded_len);
-    out.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    out.extend_from_slice(&actual_len.to_be_bytes());
     out.extend_from_slice(payload);
     out.resize(padded_len, 0);
-    out
+    Ok(out)
 }
 
 fn unpad_plaintext(padded: &[u8]) -> Result<Vec<u8>> {
@@ -364,7 +368,7 @@ fn unpad_plaintext(padded: &[u8]) -> Result<Vec<u8>> {
 
 impl Transport for PqTransport {
     fn send(&self, stream: StreamId, bytes: &[u8]) -> Result<()> {
-        let padded = pad_plaintext(bytes);
+        let padded = pad_plaintext(bytes)?;
         // Acquire and bump the send counter atomically.
         // M-3 (Session-C): graceful error on poisoned mutex (another thread
         // panicked while holding the lock — connection state is suspect).
@@ -673,7 +677,7 @@ mod tests {
                 server.send(sid, &payload).unwrap();
             }
         });
-        for case in cases.iter() {
+        for case in &cases {
             client.send(StreamId(1), case).unwrap();
             let (_, got) = client.recv().unwrap();
             assert_eq!(&got, case, "plaintext must be recovered exactly");
@@ -685,8 +689,8 @@ mod tests {
     fn padding_makes_small_frames_indistinguishable_by_length() {
         // Two plaintexts of different short lengths must produce ciphertexts
         // of identical observed size — that's the whole point of padding.
-        let p1 = pad_plaintext(b"hi");
-        let p2 = pad_plaintext(b"hello-world!");
+        let p1 = pad_plaintext(b"hi").unwrap();
+        let p2 = pad_plaintext(b"hello-world!").unwrap();
         assert_eq!(p1.len(), p2.len());
         assert_eq!(p1.len() % PAD_BLOCK, 0);
     }
@@ -695,7 +699,7 @@ mod tests {
     fn padding_unpad_rejects_inflated_length() {
         // A tampered length prefix claiming more bytes than the frame holds
         // must be rejected, not silently truncated.
-        let mut bad = pad_plaintext(b"short");
+        let mut bad = pad_plaintext(b"short").unwrap();
         // Forge len = 9999 in the prefix.
         bad[0..4].copy_from_slice(&9999u32.to_be_bytes());
         assert!(unpad_plaintext(&bad).is_err());

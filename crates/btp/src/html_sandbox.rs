@@ -93,7 +93,7 @@ fn allowed_attrs(el: &str) -> &'static [&'static str] {
     }
 }
 
-/// Validate a TextHtmlSandboxed block body against profile v1.
+/// Validate a `TextHtmlSandboxed` block body against profile v1.
 /// On success returns the input unchanged (canonical normalization is
 /// deferred). On failure returns `Error::Protocol` with a diagnostic
 /// message naming the violated rule.
@@ -177,7 +177,7 @@ impl<'a> Parser<'a> {
                     "html: DOCTYPE / processing-instruction forbidden",
                 ));
             }
-            if rest.starts_with("<") {
+            if rest.starts_with('<') {
                 self.parse_element()?;
                 continue;
             }
@@ -434,7 +434,7 @@ impl<'a> Parser<'a> {
 }
 
 fn validate_href(href: &str) -> Result<()> {
-    if href.starts_with("#") {
+    if href.starts_with('#') {
         // Same-block fragment. Body can be any non-empty chars; no
         // further constraints in v1.
         if href.len() == 1 {
@@ -442,11 +442,10 @@ fn validate_href(href: &str) -> Result<()> {
         }
         return Ok(());
     }
-    if href.starts_with("btp://") {
+    if let Some(auth) = href.strip_prefix("btp://") {
         // Authority must be non-empty and not contain spaces or
         // newlines. We don't fully URL-parse here — the btp::url
         // parser will run at navigation time.
-        let auth = &href[6..];
         if auth.is_empty() {
             return Err(Error::Protocol("html: btp:// href missing authority"));
         }
@@ -483,7 +482,7 @@ fn check_numeric_entity(n: u32) -> Result<()> {
             "html: forbidden non-character in numeric entity (§5.2)",
         ));
     }
-    if n > 0x10FFFF {
+    if n > 0x0010_FFFF {
         return Err(Error::Protocol(
             "html: numeric entity out of Unicode range (§5.2)",
         ));
@@ -565,7 +564,7 @@ struct TreeBuilder<'a> {
     pos: usize,
 }
 
-impl<'a> TreeBuilder<'a> {
+impl TreeBuilder<'_> {
     fn parse_content(&mut self, expect_close: Option<&str>) -> Result<Vec<Node>> {
         let mut nodes = Vec::new();
         loop {
@@ -575,17 +574,14 @@ impl<'a> TreeBuilder<'a> {
             let rest = &self.src[self.pos..];
             if rest.starts_with("</") {
                 // Close tag — validator has already proven it matches.
-                let close_name = self.parse_close_tag()?;
-                if expect_close
-                    .map(|e| e.eq_ignore_ascii_case(&close_name))
-                    .unwrap_or(false)
-                {
+                let close_name = self.parse_close_tag();
+                if expect_close.is_some_and(|e| e.eq_ignore_ascii_case(&close_name)) {
                     return Ok(nodes);
                 }
                 // Unmatched close at top level shouldn't happen post-validate.
                 return Err(Error::Protocol("html: tree-build close mismatch"));
             }
-            if rest.starts_with("<") {
+            if rest.starts_with('<') {
                 let node = self.parse_element()?;
                 nodes.push(node);
                 continue;
@@ -737,7 +733,7 @@ impl<'a> TreeBuilder<'a> {
         Err(Error::Protocol("html: tree-build entity mismatch"))
     }
 
-    fn parse_close_tag(&mut self) -> Result<String> {
+    fn parse_close_tag(&mut self) -> String {
         self.pos += 2;
         let s = self.pos;
         while self.pos < self.src.len() {
@@ -754,7 +750,7 @@ impl<'a> TreeBuilder<'a> {
         if self.pos < self.src.len() && self.src.as_bytes()[self.pos] == b'>' {
             self.pos += 1;
         }
-        Ok(name)
+        name
     }
 
     fn skip_ws(&mut self) {
@@ -775,8 +771,7 @@ fn collapse_ws(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut in_ws = false;
     for c in s.chars() {
-        let is_ws = matches!(c, ' ' | '\t' | '\n' | '\r');
-        if is_ws {
+        if matches!(c, ' ' | '\t' | '\n' | '\r') {
             if !in_ws && !out.is_empty() {
                 out.push(' ');
             }
@@ -967,7 +962,7 @@ mod tests {
     }
     #[test]
     fn rejects_unquoted_value() {
-        bad(r#"<a href=x>x</a>"#);
+        bad(r"<a href=x>x</a>");
     }
     #[test]
     fn rejects_oversize() {
@@ -980,7 +975,7 @@ mod tests {
         for _ in 0..40 {
             s.push_str("<span>");
         }
-        s.push_str("x");
+        s.push('x');
         for _ in 0..40 {
             s.push_str("</span>");
         }

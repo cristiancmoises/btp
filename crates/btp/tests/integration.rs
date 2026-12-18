@@ -2,6 +2,8 @@
 //! log, served by btpd over TCP, fetched by a real client, signature
 //! verified, and KT inclusion proved.
 
+#![cfg(feature = "dev-ed25519")]
+
 use btp::cap::{CapVerifier, Capability, Caveat, ReqCtx};
 use btp::crypto::{ClassicalEd25519, MlDsa87Signer, Signer, UniversalVerifier, Verifier};
 use btp::doc::{BlockType, Document};
@@ -26,7 +28,7 @@ fn signed_doc_round_trip_with_kt_inclusion() {
         log.append(LogEntry {
             origin: format!("other-{i}"),
             pk: vec![i; 32],
-            timestamp: 1_700_000_001 + i as u64,
+            timestamp: 1_700_000_001 + u64::from(i),
         });
     }
     let proof = log.prove_inclusion(0).unwrap();
@@ -64,7 +66,7 @@ fn capability_attenuation_path_chain() {
     // attenuated cap MUST be rejected on paths outside its prefix.
     let mut root_key = [0u8; 32];
     for (i, b) in root_key.iter_mut().enumerate() {
-        *b = i as u8;
+        *b = u8::try_from(i).expect("32-byte key");
     }
 
     let root = Capability::issue(

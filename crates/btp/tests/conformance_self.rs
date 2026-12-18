@@ -20,6 +20,13 @@
 //! Rust file. This file exists for the reference implementation to
 //! keep itself honest.
 
+// Vector builders are long tables, and their panics carry the regen hint.
+#![allow(
+    clippy::too_many_lines,
+    clippy::manual_assert,
+    clippy::needless_pass_by_value
+)]
+
 use btp::crypto::{Digest, MlDsa87Signer, Signer};
 use btp::doc::{AttachmentRef, BlockType, Document, ALLOWED_ATTACHMENT_MIMES};
 use serde_json::{json, Value};
@@ -38,7 +45,7 @@ fn regen_mode() -> bool {
 }
 
 fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|b| format!("{:02x}", b)).collect()
+    ::hex::encode(bytes)
 }
 
 /// Write or verify a vector. In regen mode, writes unconditionally.
@@ -54,19 +61,17 @@ fn vector(relative_path: &str, body: Value) {
         fs::write(&path, &pretty).unwrap_or_else(|e| panic!("write {}: {}", path.display(), e));
         eprintln!("  regen: {}", path.display());
     } else {
-        let on_disk = fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("read {}: {}", path.display(), e));
+        let on_disk =
+            fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {}", path.display(), e));
         if on_disk != pretty {
             // Find the first divergence to make the diff actionable.
-            let mut line = 1;
-            for (a, b) in on_disk.lines().zip(pretty.lines()) {
+            for (line, (a, b)) in (1..).zip(on_disk.lines().zip(pretty.lines())) {
                 if a != b {
                     panic!(
                         "vector drift in {}:\n  line {}:\n    on-disk:  {}\n    expected: {}\n\nRun `BTP_REGEN_VECTORS=1 cargo test --test conformance_self` to regenerate.",
                         path.display(), line, a, b
                     );
                 }
-                line += 1;
             }
             // Length mismatch only
             panic!(
@@ -280,18 +285,24 @@ fn check_signer_vectors() {
             "fingerprint" => {
                 let pk_hex = body["input"]["public_key_hex"].as_str().unwrap();
                 let pk_bytes = hex_decode(pk_hex);
-                let pk = PublicKey { suite: Suite::MlDsa87, bytes: pk_bytes };
+                let pk = PublicKey {
+                    suite: Suite::MlDsa87,
+                    bytes: pk_bytes,
+                };
                 let expected = body["expected"]["fingerprint_hex"].as_str().unwrap();
                 assert_eq!(
-                    pk.fingerprint().hex(), expected,
+                    pk.fingerprint().hex(),
+                    expected,
                     "{id}: fingerprint of recorded pubkey diverges from recorded fingerprint",
                 );
             }
             "check_pubkey_length" => {
                 let pk_hex = body["input"]["public_key_hex"].as_str().unwrap();
-                let expected_len = body["expected"]["encoded_length"].as_u64().unwrap() as usize;
+                let expected_len = body["expected"]["encoded_length"].as_u64().unwrap();
+                let expected_len = usize::try_from(expected_len).unwrap();
                 assert_eq!(
-                    pk_hex.len() / 2, expected_len,
+                    pk_hex.len() / 2,
+                    expected_len,
                     "{id}: recorded pubkey is wrong length",
                 );
             }
@@ -301,8 +312,14 @@ fn check_signer_vectors() {
                 let sig_bytes = hex_decode(body["input"]["signature_hex"].as_str().unwrap());
                 let expected = body["expected"]["verification"].as_str().unwrap();
 
-                let pk = PublicKey { suite: Suite::MlDsa87, bytes: pk_bytes };
-                let sig = Signature { suite: Suite::MlDsa87, bytes: sig_bytes };
+                let pk = PublicKey {
+                    suite: Suite::MlDsa87,
+                    bytes: pk_bytes,
+                };
+                let sig = Signature {
+                    suite: Suite::MlDsa87,
+                    bytes: sig_bytes,
+                };
                 let outcome = UniversalVerifier.verify(&pk, &msg, &sig);
                 let got = if outcome.is_ok() { "VALID" } else { "INVALID" };
                 assert_eq!(
@@ -487,7 +504,7 @@ fn check_document_vectors() {
                         "{id}: fingerprint mismatch"
                     );
                 }
-                if let Some(n) = exp.get("blocks_count").and_then(|v| v.as_u64()) {
+                if let Some(n) = exp.get("blocks_count").and_then(serde_json::Value::as_u64) {
                     assert_eq!(doc.manifest.blocks.len() as u64, n, "{id}: blocks_count");
                 }
             }
@@ -662,8 +679,8 @@ fn check_wire_vectors() {
         let op = body["input"]["operation"].as_str().unwrap();
         let wire_file = body["input"]["wire_file"].as_str().unwrap();
         let wire_path = PathBuf::from(SUITE_ROOT).join(wire_file);
-        let wire = fs::read(&wire_path)
-            .unwrap_or_else(|e| panic!("read {}: {}", wire_path.display(), e));
+        let wire =
+            fs::read(&wire_path).unwrap_or_else(|e| panic!("read {}: {}", wire_path.display(), e));
 
         assert_eq!(op, "decode_expect_error", "{id}: unexpected operation");
         let outcome = Document::decode(&wire);
@@ -725,7 +742,7 @@ fn attachment_vectors() {
         ("application/x-executable", "005"),
     ];
     for (mime, suffix) in forbidden {
-        let path = format!("vectors/attachment/mime_forbidden.{}.json", suffix);
+        let path = format!("vectors/attachment/mime_forbidden.{suffix}.json");
         vector(
             &path,
             json!({
@@ -755,7 +772,7 @@ fn attachment_vectors() {
         ("a\\b.pdf", "003"),
     ];
     for (name, suffix) in bad_names {
-        let path = format!("vectors/attachment/name_traversal.{}.json", suffix);
+        let path = format!("vectors/attachment/name_traversal.{suffix}.json");
         vector(
             &path,
             json!({
@@ -792,7 +809,7 @@ fn attachment_vectors() {
                 "name": "huge.bin",
                 "mime": "application/zip",
                 "blake3_hex": hex(&[0x01; 32]),
-                "size": 524288001u64
+                "size": 524_288_001_u64
             },
             "expected": {
                 "construction": "REJECTED"
@@ -882,35 +899,48 @@ fn conformance_self_test() {
 fn every_vector_has_required_fields() {
     let mut count = 0usize;
     walk_vectors(SUITE_ROOT, &mut |path, body| {
-        for required in ["id", "level", "category", "spec_ref", "description", "input", "expected"] {
+        for required in [
+            "id",
+            "level",
+            "category",
+            "spec_ref",
+            "description",
+            "input",
+            "expected",
+        ] {
             assert!(
                 body.get(required).is_some(),
-                "{} missing required field '{}'", path.display(), required
+                "{} missing required field '{}'",
+                path.display(),
+                required
             );
         }
         // ID format check
         let id = body["id"].as_str().expect("id is string");
         assert!(
             id.contains('.'),
-            "{} has malformed id '{}' — expected dotted notation", path.display(), id
+            "{} has malformed id '{}' — expected dotted notation",
+            path.display(),
+            id
         );
         // Level enum check
         let level = body["level"].as_str().expect("level is string");
         assert!(
             matches!(level, "MUST" | "SHOULD" | "MAY"),
-            "{} has invalid level '{}'", path.display(), level
+            "{} has invalid level '{}'",
+            path.display(),
+            level
         );
         count += 1;
     });
-    assert!(count >= 20, "expected at least 20 vectors, found {}", count);
-    eprintln!("✓ {} vectors validated against schema", count);
+    assert!(count >= 20, "expected at least 20 vectors, found {count}");
+    eprintln!("✓ {count} vectors validated against schema");
 }
 
 fn walk_vectors(root: &str, visit: &mut dyn FnMut(&Path, &Value)) {
     let vectors_dir = PathBuf::from(root).join("vectors");
-    let entries = match fs::read_dir(&vectors_dir) {
-        Ok(e) => e,
-        Err(_) => return,
+    let Ok(entries) = fs::read_dir(&vectors_dir) else {
+        return;
     };
     for entry in entries.flatten() {
         let p = entry.path();
@@ -918,10 +948,9 @@ fn walk_vectors(root: &str, visit: &mut dyn FnMut(&Path, &Value)) {
             for f in fs::read_dir(&p).unwrap().flatten() {
                 let fp = f.path();
                 if fp.extension().and_then(|s| s.to_str()) == Some("json") {
-                    let body: Value = serde_json::from_str(
-                        &fs::read_to_string(&fp).expect("read vector"),
-                    )
-                    .unwrap_or_else(|e| panic!("parse {}: {}", fp.display(), e));
+                    let body: Value =
+                        serde_json::from_str(&fs::read_to_string(&fp).expect("read vector"))
+                            .unwrap_or_else(|e| panic!("parse {}: {}", fp.display(), e));
                     visit(&fp, &body);
                 }
             }

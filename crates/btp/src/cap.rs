@@ -18,6 +18,7 @@ use crate::crypto::Digest;
 use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
+use subtle::ConstantTimeEq;
 
 /// Caveats are typed — no string predicates that need a server-side parser.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -118,7 +119,7 @@ impl Capability {
     }
 
     /// Compute the cap's content digest — used as the `capability` field
-    /// in REQUEST frames (cap body sent separately, e.g. via CAP_OFFER).
+    /// in REQUEST frames (cap body sent separately, e.g. via `CAP_OFFER`).
     pub fn digest(&self) -> Result<Digest> {
         let mut buf = Vec::new();
         ciborium::ser::into_writer(self, &mut buf)?;
@@ -140,7 +141,7 @@ pub struct ReqCtx<'a> {
     pub now_unix_secs: u64,
 }
 
-impl<'a> CapVerifier<'a> {
+impl CapVerifier<'_> {
     /// Recompute the HMAC chain and evaluate caveats against `ctx`.
     pub fn verify(&self, cap: &Capability, ctx: &ReqCtx<'_>) -> Result<()> {
         // 1. Recompute MAC chain.
@@ -156,7 +157,6 @@ impl<'a> CapVerifier<'a> {
         if expected.len() != 32 {
             return Err(Error::CapabilityRejected("bad tag length"));
         }
-        use subtle::ConstantTimeEq;
         if tag.as_slice().ct_eq(expected).unwrap_u8() != 1 {
             return Err(Error::CapabilityRejected("tag mismatch"));
         }
@@ -195,14 +195,11 @@ fn check_caveat(c: &Caveat, ctx: &ReqCtx<'_>) -> Result<()> {
                 return Err(Error::CapabilityRejected("method"));
             }
         }
-        Caveat::Nonce { .. } => {
-            // Nonce uniqueness is enforced by the server's replay store; this
-            // caveat alone is informational. The server SHOULD record the
-            // nonce and reject reuse within the cap's validity window.
-        }
-        Caveat::MaxBytes { .. } => {
-            // Enforced by transport; not evaluated here.
-        }
+        // Nonce uniqueness is enforced by the server's replay store; this
+        // caveat alone is informational. The server SHOULD record the
+        // nonce and reject reuse within the cap's validity window.
+        // MaxBytes is enforced by the transport, not evaluated here.
+        Caveat::Nonce { .. } | Caveat::MaxBytes { .. } => {}
     }
     Ok(())
 }
@@ -231,8 +228,7 @@ pub fn now_unix() -> u64 {
     {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_secs())
-            .unwrap_or(0)
+            .map_or(0, |d| d.as_secs())
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -244,6 +240,7 @@ pub fn now_unix() -> u64 {
 }
 
 #[cfg(test)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 mod tests {
     use super::*;
 

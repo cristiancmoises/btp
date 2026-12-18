@@ -141,11 +141,7 @@ pub fn parse(url: &str) -> Result<BtpUrl> {
     if host.is_empty() {
         return Err(Error::Protocol("url: empty host"));
     }
-    if !ipv6 {
-        // DNS name / IPv4: letters, digits, `-`, `.`. No leading/trailing
-        // `.` or `-`. No consecutive `.`.
-        validate_dns_or_ipv4(&host)?;
-    } else {
+    if ipv6 {
         // IPv6 literal: hex digits and `:`. Don't try to fully validate
         // the address here — std's IpAddr parser will catch malformed
         // literals when the caller resolves. We just check the character
@@ -156,6 +152,10 @@ pub fn parse(url: &str) -> Result<BtpUrl> {
         {
             return Err(Error::Protocol("url: invalid character in IPv6 literal"));
         }
+    } else {
+        // DNS name / IPv4: letters, digits, `-`, `.`. No leading/trailing
+        // `.` or `-`. No consecutive `.`.
+        validate_dns_or_ipv4(&host)?;
     }
 
     // Parse port. Reject 0 (well-known invalid) and anything > 65535.

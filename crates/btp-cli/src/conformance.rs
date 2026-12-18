@@ -75,11 +75,7 @@ pub fn run(
     let started_at = chrono_like_iso8601_now();
 
     if !suite.is_dir() {
-        return Err(format!(
-            "conformance suite directory not found: {}",
-            suite.display()
-        )
-        .into());
+        return Err(format!("conformance suite directory not found: {}", suite.display()).into());
     }
 
     let vectors_root = suite.join("vectors");
@@ -171,9 +167,7 @@ pub fn run(
         } else {
             format!("  ({diag})")
         };
-        println!(
-            "  {marker} {label:11} {level:6} {id}{diag_suffix}",
-        );
+        println!("  {marker} {label:11} {level:6} {id}{diag_suffix}",);
 
         // Append to JSON results for the report.
         let mut entry = json!({
@@ -269,9 +263,9 @@ fn run_vector(suite: &Path, body: &Value) -> Outcome {
         ("attachment", "construct_attachment_ref") => run_attachment_construct(body),
         ("attachment", "list_allowed_mimes") => run_attachment_allowlist(body),
         // ── unknown ──────────────────────────────────────────────
-        (cat, op) => Outcome::Unsupported(format!(
-            "no handler for category='{cat}' operation='{op}'"
-        )),
+        (cat, op) => {
+            Outcome::Unsupported(format!("no handler for category='{cat}' operation='{op}'"))
+        }
     }
 }
 
@@ -366,12 +360,18 @@ fn run_document_decode(suite: &Path, body: &Value) -> Outcome {
     let exp = &body["expected"];
     if let Some(t) = exp.get("title").and_then(|v| v.as_str()) {
         if doc.manifest.title != t {
-            return Outcome::Fail(format!("title got {:?}, expected {:?}", doc.manifest.title, t));
+            return Outcome::Fail(format!(
+                "title got {:?}, expected {:?}",
+                doc.manifest.title, t
+            ));
         }
     }
     if let Some(l) = exp.get("lang").and_then(|v| v.as_str()) {
         if doc.manifest.lang != l {
-            return Outcome::Fail(format!("lang got {:?}, expected {:?}", doc.manifest.lang, l));
+            return Outcome::Fail(format!(
+                "lang got {:?}, expected {:?}",
+                doc.manifest.lang, l
+            ));
         }
     }
     if let Some(f) = exp.get("fingerprint_hex").and_then(|v| v.as_str()) {
@@ -552,9 +552,5 @@ fn is_leap(y: i32) -> bool {
 }
 
 fn host_info() -> String {
-    format!(
-        "{} {}",
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-    )
+    format!("{} {}", std::env::consts::OS, std::env::consts::ARCH,)
 }

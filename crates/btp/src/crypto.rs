@@ -7,7 +7,7 @@
 //! - **AEAD**: ChaCha20-Poly1305 — handled by the transport layer.
 //! - **Hash**: BLAKE3-256 — for content addressing and capabilities.
 //!
-//! This module wires real ML-DSA-87 via the RustCrypto `ml-dsa` crate
+//! This module wires real ML-DSA-87 via the `RustCrypto` `ml-dsa` crate
 //! and ships a classical Ed25519 implementation as a strictly-development
 //! fallback. Production peers MUST refuse `Suite::ClassicalEd25519`.
 
@@ -253,7 +253,7 @@ impl MlDsa87Signer {
         ))
     }
 
-    /// Decode a paired signing key (sk_bytes, vk_bytes).
+    /// Decode a paired signing key (`sk_bytes`, `vk_bytes`).
     ///
     /// (Session-C L-3): consider also verifying that the sk and vk
     /// actually form a valid keypair by signing a test message. Not

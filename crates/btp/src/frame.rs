@@ -250,7 +250,7 @@ mod frame_decode_safety_tests {
     use super::*;
 
     /// Sprint 71 regression: an attacker frame declaring length
-    /// greater than usize::MAX (only reachable on 32-bit targets via
+    /// greater than `usize::MAX` (only reachable on 32-bit targets via
     /// u64 > 2^32) must not silently truncate. Before the fix, the
     /// `header + len as usize` arithmetic would wrap and the
     /// subsequent `buf.len() < total` check would pass for the
@@ -260,8 +260,8 @@ mod frame_decode_safety_tests {
     /// u64 exceeds usize), but the test still exercises the new
     /// checked-conversion path: it forces the addition to overflow
     /// by constructing a frame whose declared length, plus the
-    /// header, exceeds usize::MAX. We use a varint encoding that
-    /// declares a length of u64::MAX, then assert decode returns
+    /// header, exceeds `usize::MAX`. We use a varint encoding that
+    /// declares a length of `u64::MAX`, then assert decode returns
     /// Err rather than panicking or reading past the buffer.
     #[test]
     fn decode_rejects_oversize_length_field() {

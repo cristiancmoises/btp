@@ -384,16 +384,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let (name, rest) = spec
                     .split_once(':')
                     .ok_or_else(|| format!("--attach: expected NAME:MIME:PATH, got {spec:?}"))?;
-                let (mime, path_str) = rest.split_once(':').ok_or_else(|| {
-                    format!("--attach: expected NAME:MIME:PATH, got {spec:?}")
-                })?;
-                let raw = fs::read(path_str)
-                    .map_err(|e| format!("--attach: reading {path_str}: {e}"))?;
+                let (mime, path_str) = rest
+                    .split_once(':')
+                    .ok_or_else(|| format!("--attach: expected NAME:MIME:PATH, got {spec:?}"))?;
+                let raw =
+                    fs::read(path_str).map_err(|e| format!("--attach: reading {path_str}: {e}"))?;
                 let blake3 = Digest::of(&raw);
                 let size = raw.len() as u64;
-                let aref = AttachmentRef::new(name, mime, blake3, size).map_err(|e| {
-                    format!("--attach {spec:?}: {e}")
-                })?;
+                let aref = AttachmentRef::new(name, mime, blake3, size)
+                    .map_err(|e| format!("--attach {spec:?}: {e}"))?;
                 let body = aref.encode()?;
                 blocks.push((BlockType::Attachment, body));
 
@@ -402,9 +401,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 // same content is a no-op.
                 if let Some(dir) = &attach_target_dir {
                     let dest = dir.join(blake3.hex());
-                    fs::write(&dest, &raw).map_err(|e| {
-                        format!("writing attachment blob {}: {e}", dest.display())
-                    })?;
+                    fs::write(&dest, &raw)
+                        .map_err(|e| format!("writing attachment blob {}: {e}", dest.display()))?;
                     eprintln!(
                         "  attached: {} ({} bytes, blake3={}) → {}",
                         name,
@@ -850,7 +848,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         }
-        Cmd::Conformance { suite, report, name, version } => {
+        Cmd::Conformance {
+            suite,
+            report,
+            name,
+            version,
+        } => {
             let suite = suite.unwrap_or_else(default_suite_path);
             let version = version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
             let summary = conformance::run(&suite, &name, &version, report.as_deref())?;
@@ -861,7 +864,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::process::exit(1);
             }
             println!();
-            println!("CONFORMANCE PASS — {} MUST-level vectors", summary.must_pass);
+            println!(
+                "CONFORMANCE PASS — {} MUST-level vectors",
+                summary.must_pass
+            );
         }
     }
     Ok(())

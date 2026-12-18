@@ -107,7 +107,7 @@ pub trait EvelinSession: Send + Sync {
     }
 
     /// Force a key rotation immediately. Returns the new
-    /// rotation_count. Implementations without rotation return their
+    /// `rotation_count`. Implementations without rotation return their
     /// fixed 0 and are no-ops.
     fn force_rotation(&self) -> Result<u64> {
         Ok(0)
@@ -137,7 +137,7 @@ pub struct EvelinTransport {
 }
 
 impl EvelinTransport {
-    /// Construct an EvelinTransport from an established session.
+    /// Construct an `EvelinTransport` from an established session.
     /// The session MUST be already past handshake; constructing
     /// from a pre-handshake session is a bug.
     pub fn from_session(session: Arc<dyn EvelinSession>) -> Self {
@@ -231,7 +231,7 @@ impl Transport for EvelinTransport {
 /// adapter without spinning up real ML-KEM.
 #[cfg(any(test, feature = "evelin-mock"))]
 pub mod mock {
-    use super::*;
+    use super::{Arc, Error, EvelinSession, Mutex, Result, VecDeque};
     use std::sync::atomic::{AtomicU64, Ordering};
 
     pub struct MockEvelinSession {
@@ -259,10 +259,8 @@ pub mod mock {
         /// Create a connected pair of mock sessions with the same
         /// initial key.
         pub fn pair() -> (Arc<dyn EvelinSession>, Arc<dyn EvelinSession>) {
-            let a_to_b: Arc<Mutex<VecDeque<Vec<u8>>>> =
-                Arc::new(Mutex::new(VecDeque::new()));
-            let b_to_a: Arc<Mutex<VecDeque<Vec<u8>>>> =
-                Arc::new(Mutex::new(VecDeque::new()));
+            let a_to_b: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
+            let b_to_a: Arc<Mutex<VecDeque<Vec<u8>>>> = Arc::new(Mutex::new(VecDeque::new()));
             // Same starting key on both sides.
             let key: [u8; 32] = [0x42; 32];
             let key_a = Arc::new(Mutex::new(key));
@@ -371,8 +369,8 @@ pub mod mock {
         /// fresh; Err(ReplayDetected) otherwise. On success, updates
         /// the window state.
         fn check_and_accept_seq(&self, seq: u64) -> Result<()> {
-            let high = self.recv_seq_high.load(Ordering::Acquire);
             const WINDOW: u64 = 64;
+            let high = self.recv_seq_high.load(Ordering::Acquire);
             if seq > high {
                 // Advance window. Bits representing seqs that fall
                 // out of the new window are dropped.
@@ -419,9 +417,8 @@ pub mod mock {
             // Pull from our inbox
             let ct = {
                 let mut rx = self.rx.lock().expect("rx mutex");
-                rx.pop_front().ok_or_else(|| {
-                    Error::Transport("no record available on mock session".into())
-                })?
+                rx.pop_front()
+                    .ok_or_else(|| Error::Transport("no record available on mock session".into()))?
             };
             let key_snapshot = *self.key.lock().expect("key mutex");
             // Peer's direction is the opposite of ours.
@@ -464,17 +461,14 @@ pub mod mock {
 /// `crates/btp/src/evelin_real.rs` (added in v0.6.1 once Evelin's
 /// API is stable).
 ///
+/// When the `evelin` crate's API is stable, this module will
+/// provide `RealEvelinSession` that wraps `evelin::Session` and
+/// implements [`EvelinSession`].
+///
+/// Until then, this module is empty and the `EvelinTransport`
+/// adapter is exercised exclusively by the in-tree mock.
 #[cfg(feature = "evelin-transport")]
-pub mod real {
-    //! Placeholder for the real Evelin wiring.
-    //!
-    //! When the `evelin` crate's API is stable, this module will
-    //! provide `RealEvelinSession` that wraps `evelin::Session` and
-    //! implements [`super::EvelinSession`].
-    //!
-    //! Until then, this module is empty and the `EvelinTransport`
-    //! adapter is exercised exclusively by the in-tree mock.
-}
+pub mod real {}
 
 // ─── Tests ────────────────────────────────────────────────────────
 
@@ -599,8 +593,7 @@ mod tests {
         // public path: another send from sess_a would use seq=1, so
         // we use the raw decrypt + window check.
         // The window already accepted seq=0. Try again:
-        let (seq, _pt) =
-            mock::MockEvelinSession::mock_decrypt(&key, 0, &same_ct).unwrap();
+        let (seq, _pt) = mock::MockEvelinSession::mock_decrypt(&key, 0, &same_ct).unwrap();
         assert_eq!(seq, 0);
         // Manually check the window state by feeding the same seq
         // back. Since check_and_accept_seq is private, we test the
@@ -626,9 +619,9 @@ mod tests {
     fn transport_trait_object_safety() {
         // The Transport trait must be object-safe so it can back a
         // dyn Transport. This compiles or it doesn't.
-        fn _assert_dyn(_t: &dyn Transport) {}
+        fn assert_dyn(_t: &dyn Transport) {}
         let (a, _b) = paired_transports();
-        _assert_dyn(&a);
+        assert_dyn(&a);
     }
 
     #[test]

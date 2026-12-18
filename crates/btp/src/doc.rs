@@ -53,7 +53,7 @@ pub const MAX_BODY_BYTES: u64 = 16 * 1024 * 1024;
 /// Registered block types. Closed enum — unknown types are rejected.
 ///
 /// New variants MUST be appended at the end so that existing CBOR
-/// serialisations remain valid (serde_cbor encodes enums by variant
+/// serialisations remain valid (`serde_cbor` encodes enums by variant
 /// index when using the default repr).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BlockType {
@@ -76,7 +76,7 @@ pub enum BlockType {
     /// GIF image, including animated. Renderers MAY display only the
     /// first frame.
     ImageGif,
-    /// WebM video (VP8 or VP9 video codec, Vorbis or Opus audio).
+    /// `WebM` video (VP8 or VP9 video codec, Vorbis or Opus audio).
     /// Renderers MUST autoplay only on explicit user gesture.
     VideoWebm,
     /// External attachment reference. Body is CBOR(`AttachmentRef`).
@@ -180,7 +180,7 @@ pub const ALLOWED_ATTACHMENT_MIMES: &[&str] = &[
 ];
 
 impl AttachmentRef {
-    /// Construct a new AttachmentRef with validation of every field.
+    /// Construct a new `AttachmentRef` with validation of every field.
     /// This is the only legitimate construction path; documents arriving
     /// over the wire are decoded as `AttachmentRef` values that go through
     /// [`AttachmentRef::validate`] before any handler logic.
@@ -386,7 +386,7 @@ impl Document {
 
     /// Decode from bytes; validates the magic prefix.
     ///
-    /// **DoS guards (Session-C M-5):** after CBOR deserialization, the
+    /// **`DoS` guards (Session-C M-5):** after CBOR deserialization, the
     /// manifest title/lang/blocks-count and each block's declared size
     /// are validated against `MAX_TITLE_BYTES`, `MAX_LANG_BYTES`,
     /// `MAX_BLOCKS`, `MAX_BODY_BYTES`. A document violating any cap is
@@ -527,7 +527,7 @@ mod tests {
     #[test]
     fn decode_rejects_too_many_blocks() {
         let signer = ClassicalEd25519::generate();
-        let blocks: Vec<(BlockType, Vec<u8>)> = (0..(MAX_BLOCKS + 1))
+        let blocks: Vec<(BlockType, Vec<u8>)> = (0..=MAX_BLOCKS)
             .map(|i| (BlockType::TextPlain, format!("{i}").into_bytes()))
             .collect();
         let doc = Document::build("ok", "en", &signer, blocks).unwrap();
@@ -610,8 +610,8 @@ mod tests {
         // text/html is forbidden: HTML must be a TextHtmlSandboxed
         // block subject to the sandbox policy, never a free-form
         // attachment.
-        let err = AttachmentRef::new("evil.html", "text/html", Digest::of(b"<script>"), 8)
-            .unwrap_err();
+        let err =
+            AttachmentRef::new("evil.html", "text/html", Digest::of(b"<script>"), 8).unwrap_err();
         assert!(matches!(err, Error::BadDocument(_)));
     }
 
@@ -647,8 +647,8 @@ mod tests {
 
     #[test]
     fn attachment_rejects_zero_size() {
-        let err = AttachmentRef::new("empty.pdf", "application/pdf", Digest::of(b""), 0)
-            .unwrap_err();
+        let err =
+            AttachmentRef::new("empty.pdf", "application/pdf", Digest::of(b""), 0).unwrap_err();
         assert!(matches!(err, Error::BadDocument(_)));
     }
 
@@ -657,7 +657,6 @@ mod tests {
         // Construct a doc with a hand-rolled malicious AttachmentRef
         // body (bypassing AttachmentRef::new's check) and ensure
         // Document::decode catches it.
-        let signer = ClassicalEd25519::generate();
         // build raw CBOR for a malformed AttachmentRef (forbidden MIME)
         #[derive(Serialize)]
         struct EvilRef<'a> {
@@ -666,6 +665,7 @@ mod tests {
             blake3: Digest,
             size: u64,
         }
+        let signer = ClassicalEd25519::generate();
         let evil = EvilRef {
             name: "x.exe",
             mime: "application/x-msdownload",
@@ -675,13 +675,8 @@ mod tests {
         let mut body = Vec::new();
         ciborium::ser::into_writer(&evil, &mut body).unwrap();
 
-        let doc = Document::build(
-            "Sneaky",
-            "en",
-            &signer,
-            vec![(BlockType::Attachment, body)],
-        )
-        .unwrap();
+        let doc =
+            Document::build("Sneaky", "en", &signer, vec![(BlockType::Attachment, body)]).unwrap();
         let bytes = doc.encode().unwrap();
         let r = Document::decode(&bytes);
         assert!(

@@ -1,11 +1,13 @@
-//! Sprint 7 — integration tests for the EvelinTransport adapter.
+//! Sprint 7 — integration tests for the `EvelinTransport` adapter.
 //!
 //! These tests exercise the adapter at the trait level (via
 //! `dyn Transport`) and verify the security properties that BTP
 //! depends on from any Evelin-compatible session implementation.
 //!
 //! Run with:
-//!     cargo test --test evelin_transport_integration
+//!     `cargo test -p btp --features evelin-mock --test evelin_transport_integration`
+
+#![cfg(feature = "evelin-mock")]
 
 use btp::evelin_transport::mock::MockEvelinSession;
 use btp::evelin_transport::{EvelinSession, EvelinTransport};
@@ -35,7 +37,7 @@ fn integration_multiplexed_streams_across_dyn() {
 
     // Send 100 frames on 5 different streams, interleaved.
     for i in 0..100u8 {
-        let stream = StreamId((i % 5) as u64 + 1);
+        let stream = StreamId(u64::from(i % 5) + 1);
         let payload = vec![i; 50];
         a.send(stream, &payload).unwrap();
     }
@@ -115,9 +117,9 @@ fn integration_traffic_after_rotation_still_works() {
 
 #[test]
 fn integration_session_trait_object_safe() {
-    fn _accept_any_session(_s: Arc<dyn EvelinSession>) {}
+    fn accept_any_session(_s: Arc<dyn EvelinSession>) {}
     let (s, _) = MockEvelinSession::pair();
-    _accept_any_session(s);
+    accept_any_session(s);
 }
 
 #[test]
@@ -138,7 +140,7 @@ fn integration_large_frame_round_trips() {
     let a = EvelinTransport::from_session(sess_a);
     let b = EvelinTransport::from_session(sess_b);
     let stream = StreamId(1);
-    let payload = vec![0xAB; 64 * 1024];  // 64 KiB
+    let payload = vec![0xAB; 64 * 1024]; // 64 KiB
     a.send(stream, &payload).unwrap();
     let (rs, rp) = b.recv().unwrap();
     assert_eq!(rs, stream);

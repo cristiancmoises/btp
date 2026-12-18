@@ -31,11 +31,13 @@ pub trait Transport: Send + Sync {
     fn recv(&self) -> Result<(StreamId, Vec<u8>)>;
 }
 
+type FrameQueue = Arc<Mutex<VecDeque<(StreamId, Vec<u8>)>>>;
+
 /// In-memory loopback transport — two ends that swap sender/receiver.
 /// Useful for tests and examples; **not** a substitute for Evelin.
 pub struct Loopback {
-    tx: Arc<Mutex<VecDeque<(StreamId, Vec<u8>)>>>, // we write here
-    rx: Arc<Mutex<VecDeque<(StreamId, Vec<u8>)>>>, // we read here
+    tx: FrameQueue, // we write here
+    rx: FrameQueue, // we read here
 }
 
 impl Loopback {
@@ -149,7 +151,11 @@ impl Transport for TcpTransport {
         }
         let mut header = [0u8; 12];
         header[..8].copy_from_slice(&stream.0.to_be_bytes());
-        header[8..].copy_from_slice(&(bytes.len() as u32).to_be_bytes());
+        header[8..].copy_from_slice(
+            &u32::try_from(bytes.len())
+                .expect("bounded by MAX_FRAME_BYTES")
+                .to_be_bytes(),
+        );
         let mut w = self.writer.lock().expect("poisoned");
         w.write_all(&header)
             .map_err(|_| crate::Error::Protocol("tcp write failed"))?;

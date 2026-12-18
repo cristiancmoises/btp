@@ -274,7 +274,7 @@ impl PyAttachmentRef {
 
     #[getter]
     fn blake3<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
-        PyBytes::new_bound(py, &self.inner.blake3 .0)
+        PyBytes::new_bound(py, &self.inner.blake3.0)
     }
 
     /// Lowercase 64-char hex of the BLAKE3 hash. Convenience for
@@ -335,10 +335,8 @@ impl PyDocument {
         blocks: Vec<(BlockType, Vec<u8>)>,
         lang: &str,
     ) -> PyResult<Self> {
-        let rust_blocks: Vec<(RustBlockType, Vec<u8>)> = blocks
-            .into_iter()
-            .map(|(k, b)| (k.to_rust(), b))
-            .collect();
+        let rust_blocks: Vec<(RustBlockType, Vec<u8>)> =
+            blocks.into_iter().map(|(k, b)| (k.to_rust(), b)).collect();
         let inner =
             RustDocument::build(title, lang, &signer.inner, rust_blocks).map_err(map_err)?;
         Ok(PyDocument { inner })
@@ -401,7 +399,8 @@ impl PyDocument {
             .map(|(hdr, body)| {
                 let kind = Py::new(py, BlockType::from_rust(&hdr.kind))?;
                 let body_b = PyBytes::new_bound(py, body);
-                let tup = PyTuple::new_bound(py, &[kind.into_any().bind(py).clone(), body_b.into_any()]);
+                let tup =
+                    PyTuple::new_bound(py, &[kind.into_any().bind(py).clone(), body_b.into_any()]);
                 Ok(tup)
             })
             .collect::<PyResult<_>>()?;
@@ -471,9 +470,7 @@ fn verify_raw(pk_bytes: &[u8], msg: &[u8], sig: &[u8]) -> PyResult<()> {
         suite: Suite::MlDsa87,
         bytes: sig.to_vec(),
     };
-    UniversalVerifier
-        .verify(&pk, msg, &sig)
-        .map_err(map_err)
+    UniversalVerifier.verify(&pk, msg, &sig).map_err(map_err)
 }
 
 // ── Module entry point ──────────────────────────────────────────────
@@ -494,9 +491,15 @@ fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
 
     // Exceptions (need to be added explicitly for `from btplib import BTPError`)
     m.add("BTPError", py.get_type_bound::<BTPError>())?;
-    m.add("BTPSignatureError", py.get_type_bound::<BTPSignatureError>())?;
+    m.add(
+        "BTPSignatureError",
+        py.get_type_bound::<BTPSignatureError>(),
+    )?;
     m.add("BTPDocumentError", py.get_type_bound::<BTPDocumentError>())?;
-    m.add("BTPAttachmentError", py.get_type_bound::<BTPAttachmentError>())?;
+    m.add(
+        "BTPAttachmentError",
+        py.get_type_bound::<BTPAttachmentError>(),
+    )?;
 
     // Constants
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;

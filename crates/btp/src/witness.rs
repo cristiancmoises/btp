@@ -1,9 +1,9 @@
 //! Witness cosigning for the Key Transparency log.
 //!
 //! A log operator publishes Signed Tree Heads (STHs). Without external
-//! witnesses, an operator can equivocate — show STH_A (containing entry
-//! E_a) to victim V_a and STH_B (containing a different entry E_b at the
-//! same index) to victim V_b. Both STHs verify under the operator's
+//! witnesses, an operator can equivocate — show `STH_A` (containing entry
+//! `E_a`) to victim `V_a` and `STH_B` (containing a different entry `E_b` at the
+//! same index) to victim `V_b`. Both STHs verify under the operator's
 //! signature, both victims accept, neither sees the other's view.
 //!
 //! Witnesses defeat this by gossip: independent third parties watch the
@@ -102,6 +102,7 @@ impl WitnessedSth {
 }
 
 #[cfg(all(test, feature = "dev-ed25519"))]
+#[allow(clippy::cast_possible_truncation)]
 mod tests {
     use super::*;
     use crate::crypto::{ClassicalEd25519, Digest, MlDsa87Signer};

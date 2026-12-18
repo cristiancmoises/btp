@@ -3,8 +3,8 @@
 //! Top two bits of the first byte indicate length:
 //! - `00` -> 1 byte,  6-bit value  (0..=63)
 //! - `01` -> 2 bytes, 14-bit value (0..=16383)
-//! - `10` -> 4 bytes, 30-bit value (0..=1_073_741_823)
-//! - `11` -> 8 bytes, 62-bit value (0..=4_611_686_018_427_387_903)
+//! - `10` -> 4 bytes, 30-bit value (`0..=1_073_741_823`)
+//! - `11` -> 8 bytes, 62-bit value (`0..=4_611_686_018_427_387_903`)
 
 use crate::{Error, Result};
 
@@ -12,6 +12,8 @@ use crate::{Error, Result};
 pub const MAX: u64 = (1u64 << 62) - 1;
 
 /// Encode `v` into `out`, returning bytes written.
+// Each branch below casts `v` only after checking that it fits.
+#[allow(clippy::cast_possible_truncation)]
 pub fn encode(v: u64, out: &mut Vec<u8>) -> Result<usize> {
     if v > MAX {
         return Err(Error::VarintOverflow);

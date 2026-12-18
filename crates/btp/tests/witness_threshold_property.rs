@@ -38,7 +38,7 @@ fn unsigned_sth_with_bogus_cosig_rejected() {
     let entry = LogEntry {
         origin: "victim.btp".to_string(),
         pk: vec![0xAB; 32],
-        timestamp: 1700000000,
+        timestamp: 1_700_000_000,
     };
     let leaf_hash = entry.leaf_hash();
     let inclusion = InclusionProof {
@@ -52,7 +52,7 @@ fn unsigned_sth_with_bogus_cosig_rejected() {
     let sth = Sth {
         tree_size: 1,
         root_hash: leaf_hash,
-        timestamp: 1700000000,
+        timestamp: 1_700_000_000,
     };
 
     // Forge a "cosignature" by an attacker key. The cosig is over
@@ -85,7 +85,7 @@ fn unsigned_sth_with_bogus_cosig_rejected() {
 
     let result = policy.anchor(anchor);
     match result {
-        Ok(_) => panic!("TrustPolicy accepted an anchor with no accepted-witness cosignature — security regression"),
+        Ok(()) => panic!("TrustPolicy accepted an anchor with no accepted-witness cosignature — security regression"),
         Err(e) => {
             let msg = format!("{e}");
             assert!(
@@ -104,7 +104,7 @@ fn accepted_witness_cosig_required_for_acceptance() {
     let entry = LogEntry {
         origin: "honest.btp".to_string(),
         pk: vec![0x11; 32],
-        timestamp: 1700000000,
+        timestamp: 1_700_000_000,
     };
     let leaf_hash = entry.leaf_hash();
     let inclusion = InclusionProof {
@@ -115,7 +115,7 @@ fn accepted_witness_cosig_required_for_acceptance() {
     let sth = Sth {
         tree_size: 1,
         root_hash: leaf_hash,
-        timestamp: 1700000000,
+        timestamp: 1_700_000_000,
     };
 
     let witness = MlDsa87Signer::generate();

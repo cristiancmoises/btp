@@ -59,11 +59,13 @@ impl Default for KeepaliveConfig {
 }
 
 impl KeepaliveConfig {
+    #[must_use]
     pub fn with_interval_millis(mut self, ms: u64) -> Self {
         self.interval = Duration::from_millis(ms);
         self
     }
 
+    #[must_use]
     pub fn with_idle_after_millis(mut self, ms: u64) -> Self {
         self.idle_after = Duration::from_millis(ms);
         self
@@ -104,19 +106,16 @@ impl KeepaliveConfig {
                     if last.elapsed() < cfg.idle_after {
                         continue;
                     }
-                    match pinger() {
-                        Ok(rtt) => {
-                            s.pings_sent.fetch_add(1, Ordering::Relaxed);
-                            s.last_rtt_micros.store(
-                                u64::try_from(rtt.as_micros()).unwrap_or(u64::MAX),
-                                Ordering::Relaxed,
-                            );
-                            *la.lock().expect("poisoned") = Instant::now();
-                        }
-                        Err(_) => {
-                            s.failures.fetch_add(1, Ordering::Relaxed);
-                            return;
-                        }
+                    if let Ok(rtt) = pinger() {
+                        s.pings_sent.fetch_add(1, Ordering::Relaxed);
+                        s.last_rtt_micros.store(
+                            u64::try_from(rtt.as_micros()).unwrap_or(u64::MAX),
+                            Ordering::Relaxed,
+                        );
+                        *la.lock().expect("poisoned") = Instant::now();
+                    } else {
+                        s.failures.fetch_add(1, Ordering::Relaxed);
+                        return;
                     }
                 }
             })

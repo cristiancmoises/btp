@@ -74,7 +74,7 @@ impl<T: Transport + 'static> Demux<T> {
         let i_clone = Arc::clone(&inbox);
         let reader = std::thread::Builder::new()
             .name("btp-demux-reader".to_string())
-            .spawn(move || Self::reader_loop(t_clone, i_clone))
+            .spawn(move || Self::reader_loop(&t_clone, &i_clone))
             .expect("spawn demux reader");
         Self {
             transport,
@@ -141,7 +141,7 @@ impl<T: Transport + 'static> Demux<T> {
         let _ = self.reader.lock().expect("poisoned").take();
     }
 
-    fn reader_loop(transport: Arc<T>, inbox: Arc<Inbox>) {
+    fn reader_loop(transport: &Arc<T>, inbox: &Arc<Inbox>) {
         loop {
             if inbox.shutdown.load(Ordering::Acquire) {
                 return;
@@ -154,7 +154,7 @@ impl<T: Transport + 'static> Demux<T> {
                         if inbox.shutdown.load(Ordering::Acquire) {
                             return;
                         }
-                        let len = q.get(&sid).map(|d| d.len()).unwrap_or(0);
+                        let len = q.get(&sid).map_or(0, std::collections::VecDeque::len);
                         if len < PER_STREAM_QUEUE_CAP {
                             break;
                         }
@@ -188,7 +188,7 @@ impl<T: Transport + 'static> Drop for Demux<T> {
 /// transport, `recv` returns the next frame **on `StreamId(0)`**. This
 /// makes a demux a drop-in replacement for a raw `Transport` in any
 /// code that only uses stream 0 (which is currently every site — the
-/// proto::Server request/response loop is single-stream). Other
+/// `proto::Server` request/response loop is single-stream). Other
 /// streams (used by keepalive, for example) are read via the
 /// explicit `recv_on(sid)` method and do not collide with the
 /// `Transport::recv` consumer.

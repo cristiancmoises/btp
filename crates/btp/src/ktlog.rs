@@ -207,7 +207,7 @@ impl Log {
 
     /// Read-only access to a leaf entry by index, for operator HTTP
     /// API §3.3 (`GET /v1/log/entry?index=...`). Returns None if idx
-    /// exceeds usize::MAX (defends 32-bit targets against an attacker
+    /// exceeds `usize::MAX` (defends 32-bit targets against an attacker
     /// truncating a large idx to a small one).
     pub fn entry(&self, idx: u64) -> Option<&LogEntry> {
         let i = usize::try_from(idx).ok()?;
@@ -281,7 +281,7 @@ fn path_for_inclusion(leaves: &[Digest], m: usize, out: &mut Vec<Digest>) {
     if n <= 1 {
         return;
     }
-    let k = split_point(n as u64) as usize;
+    let k = usize::try_from(split_point(n as u64)).expect("split point is below n");
     if m < k {
         path_for_inclusion(&leaves[..k], m, out);
         out.push(mth(&leaves[k..]));
@@ -302,7 +302,7 @@ fn subproof(m: usize, leaves: &[Digest], b: bool, out: &mut Vec<Digest>) {
         }
         return;
     }
-    let k = split_point(n as u64) as usize;
+    let k = usize::try_from(split_point(n as u64)).expect("split point is below n");
     if m <= k {
         subproof(m, &leaves[..k], b, out);
         out.push(mth(&leaves[k..]));
@@ -316,7 +316,7 @@ fn subproof(m: usize, leaves: &[Digest], b: bool, out: &mut Vec<Digest>) {
 // Verification (no access to the log — uses only the proof and the STH)
 // ============================================================================
 
-/// Verify an inclusion proof against a known root_hash. The caller must
+/// Verify an inclusion proof against a known `root_hash`. The caller must
 /// have an STH (from gossip / trust on first use) whose `tree_size` matches
 /// the proof's `tree_size` and whose `root_hash` we re-derive.
 pub fn verify_inclusion(proof: &InclusionProof, leaf: &LogEntry, root_hash: &Digest) -> Result<()> {
@@ -405,7 +405,7 @@ pub fn verify_consistency(
     let mut iter = path.into_iter();
     let mut sr = iter
         .next()
-        .ok_or_else(|| Error::Protocol("consistency: empty path"))?;
+        .ok_or(Error::Protocol("consistency: empty path"))?;
     let mut fr = sr;
 
     for c in iter {
@@ -441,6 +441,7 @@ pub fn verify_consistency(
 }
 
 #[cfg(test)]
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 mod tests {
     use super::*;
 
@@ -448,7 +449,7 @@ mod tests {
         LogEntry {
             origin: origin.to_string(),
             pk: vec![n; 32],
-            timestamp: 1_700_000_000 + n as u64,
+            timestamp: 1_700_000_000 + u64::from(n),
         }
     }
 

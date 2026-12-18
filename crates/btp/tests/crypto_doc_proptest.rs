@@ -4,7 +4,7 @@
 //! security/correctness properties hold for all of them.
 //!
 //! Run with:
-//!     cargo test --features dev-ed25519 --test crypto_doc_proptest
+//!     cargo test --features dev-ed25519 --test `crypto_doc_proptest`
 //!
 //! Properties verified:
 //!   1. Round-trip: sign → verify always succeeds for matching key
@@ -15,7 +15,7 @@
 
 #![cfg(feature = "dev-ed25519")]
 
-use btp::crypto::{ClassicalEd25519, Signer, UniversalVerifier, Verifier};
+use btp::crypto::{ClassicalEd25519, Signer};
 use btp::doc::{BlockType, Document, MAX_BLOCKS, MAX_LANG_BYTES, MAX_TITLE_BYTES};
 use proptest::prelude::*;
 

@@ -140,7 +140,7 @@ impl CompiledManifest {
             // Country code: exactly 2 ASCII letters (relaxed: allow "XX"
             // for testing).
             let jc = e.jurisdiction.as_bytes();
-            if jc.len() != 2 || !jc.iter().all(|b| b.is_ascii_alphabetic()) {
+            if jc.len() != 2 || !jc.iter().all(u8::is_ascii_alphabetic) {
                 return Err(Error::Protocol(
                     "cwm: jurisdiction must be ISO-3166-1 alpha-2",
                 ));
@@ -173,7 +173,7 @@ impl CompiledManifest {
         // super-witnesses rewrite the trust root. Closes audit INFO-2.
         if super_count > 0 {
             // ceil(2*super_count/3) without floating point: (2*n + 2) / 3
-            let required = (2 * super_count + 2) / 3;
+            let required = (2 * super_count).div_ceil(3);
             if (self.super_witness_threshold as usize) < required {
                 return Err(Error::Protocol(
                     "cwm: super_witness_threshold below 2/3 of super-witness count (spec §3.2)",

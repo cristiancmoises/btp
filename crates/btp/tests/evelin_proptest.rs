@@ -1,12 +1,14 @@
-//! Sprint 7 — property-based tests for the EvelinTransport adapter.
+//! Sprint 7 — property-based tests for the `EvelinTransport` adapter.
 //!
 //! 4 properties × 256 cases each = 1024 randomized executions per CI run.
 //!
 //! Run with:
-//!     cargo test --test evelin_proptest
+//!     `cargo test -p btp --features evelin-mock --test evelin_proptest`
+
+#![cfg(feature = "evelin-mock")]
 
 use btp::evelin_transport::mock::MockEvelinSession;
-use btp::evelin_transport::{EvelinSession, EvelinTransport};
+use btp::evelin_transport::EvelinTransport;
 use btp::stream::StreamId;
 use btp::transport::Transport;
 use proptest::prelude::*;

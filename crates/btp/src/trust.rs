@@ -56,7 +56,7 @@ impl TrustPolicy {
 
     /// Anchor an origin. The anchor's witnessed STH must verify under the
     /// current threshold and the inclusion proof must verify against the
-    /// STH's root_hash. Both checks happen here so a bad anchor never
+    /// STH's `root_hash`. Both checks happen here so a bad anchor never
     /// makes it into the map.
     pub fn anchor(&mut self, a: OriginAnchor) -> Result<()> {
         a.witnessed_sth
@@ -128,7 +128,7 @@ mod tests {
             log.append(LogEntry {
                 origin: format!("chaff-{i}"),
                 pk: vec![i; 32],
-                timestamp: 1_700_000_000 + i as u64,
+                timestamp: 1_700_000_000 + u64::from(i),
             });
         }
         let proof = log.prove_inclusion(0).unwrap();

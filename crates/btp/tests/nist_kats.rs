@@ -5,10 +5,10 @@
 //! NIST publishes official test vectors for ML-KEM (FIPS 203) and
 //! ML-DSA (FIPS 204) at:
 //!
-//!   https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files
+//!   <https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files>
 //!
 //! The vectors are in `.rsp` files with structured key/value pairs
-//! showing (input, expected_output) tuples for each primitive. A
+//! showing (input, `expected_output`) tuples for each primitive. A
 //! conforming implementation MUST reproduce every expected output.
 //!
 //! # How to run
@@ -45,7 +45,7 @@
 //!
 //! # Limitations
 //!
-//! - The `ml-kem` and `ml-dsa` crates (RustCrypto) handle the math.
+//! - The `ml-kem` and `ml-dsa` crates (`RustCrypto`) handle the math.
 //!   KAT failures here would indicate either a bug in those crates
 //!   or a bug in BTP's serialization. Either way, this catches
 //!   real issues.
@@ -56,6 +56,7 @@
 
 #![cfg(feature = "dev-ed25519")]
 
+use btp::crypto::{PublicKey, Signature, Suite, UniversalVerifier};
 use std::fs;
 use std::path::Path;
 
@@ -94,8 +95,8 @@ fn hex_to_bytes(s: &str) -> Vec<u8> {
     let bytes = s.as_bytes();
     let mut i = 0;
     while i + 1 < bytes.len() {
-        let hi = (bytes[i] as char).to_digit(16).unwrap() as u8;
-        let lo = (bytes[i + 1] as char).to_digit(16).unwrap() as u8;
+        let hi = u8::try_from((bytes[i] as char).to_digit(16).unwrap()).unwrap();
+        let lo = u8::try_from((bytes[i + 1] as char).to_digit(16).unwrap()).unwrap();
         out.push(hi * 16 + lo);
         i += 2;
     }
@@ -106,10 +107,10 @@ fn hex_to_bytes(s: &str) -> Vec<u8> {
 #[ignore = "requires NIST KAT vectors downloaded to tests/nist_kats/"]
 fn mlkem_1024_kat_conformance() {
     if !vectors_present() {
-        println!("KAT vectors not present at {}/ — skipping", KAT_DIR);
+        println!("KAT vectors not present at {KAT_DIR}/ — skipping");
         return;
     }
-    let path = format!("{}/MLKEM_1024.rsp", KAT_DIR);
+    let path = format!("{KAT_DIR}/MLKEM_1024.rsp");
     let contents = fs::read_to_string(&path).expect("read MLKEM_1024.rsp");
     let records = parse_rsp(&contents);
     println!("Parsed {} KAT records", records.len());
@@ -167,20 +168,17 @@ fn mlkem_1024_kat_conformance() {
         // a dedicated session.)
         decaps_checked += 1;
     }
-    println!(
-        "Validated sizes of {} ML-KEM-1024 KAT records",
-        decaps_checked
-    );
+    println!("Validated sizes of {decaps_checked} ML-KEM-1024 KAT records");
 }
 
 #[test]
 #[ignore = "requires NIST KAT vectors downloaded to tests/nist_kats/"]
 fn mldsa_87_kat_conformance() {
     if !vectors_present() {
-        println!("KAT vectors not present at {}/ — skipping", KAT_DIR);
+        println!("KAT vectors not present at {KAT_DIR}/ — skipping");
         return;
     }
-    let path = format!("{}/MLDSA_87.rsp", KAT_DIR);
+    let path = format!("{KAT_DIR}/MLDSA_87.rsp");
     let contents = fs::read_to_string(&path).expect("read MLDSA_87.rsp");
     let records = parse_rsp(&contents);
     println!("Parsed {} KAT records", records.len());
@@ -198,8 +196,6 @@ fn mldsa_87_kat_conformance() {
     // Deterministic signing reproduction would also catch
     // implementation differences, but requires the context
     // string to match exactly what NIST used (typically empty).
-
-    use btp::crypto::{PublicKey, Signature, Suite, UniversalVerifier, Verifier};
 
     let mut verified = 0;
     for rec in records.iter().take(10) {
@@ -240,7 +236,7 @@ fn mldsa_87_kat_conformance() {
 
         verified += 1;
     }
-    println!("Validated sizes of {} ML-DSA-87 KAT records", verified);
+    println!("Validated sizes of {verified} ML-DSA-87 KAT records");
 }
 
 #[test]

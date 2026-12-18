@@ -11,8 +11,8 @@
 //!
 //! NIST publishes the test vectors here:
 //!
-//! - **ML-KEM (FIPS 203)**: https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files
-//! - **ML-DSA (FIPS 204)**: https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files
+//! - **ML-KEM (FIPS 203)**: <https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files>
+//! - **ML-DSA (FIPS 204)**: <https://csrc.nist.gov/Projects/post-quantum-cryptography/post-quantum-cryptography-standardization/example-files>
 //!
 //! Download `PQCkemKAT_3168.rsp` for ML-KEM-1024 and `PQCsignKAT_4896.rsp`
 //! for ML-DSA-87. Place them in `crates/btp/proofs/kats/` (relative to
@@ -64,7 +64,7 @@ const KAT_DIR: &str = "kats";
 
 /// Parse a single `count = N` block from an NIST .rsp file.
 ///
-/// Returns (count, fields) where fields is a Vec<(name, hex_string)>.
+/// Returns (count, fields) where fields is a Vec<(name, `hex_string`)>.
 fn parse_rsp_blocks(content: &str) -> Vec<Vec<(String, String)>> {
     let mut blocks = Vec::new();
     let mut current = Vec::new();
@@ -96,7 +96,7 @@ fn hex_decode(s: &str) -> Vec<u8> {
     while i + 1 < bytes.len() {
         let high = (bytes[i] as char).to_digit(16).expect("hex digit");
         let low = (bytes[i + 1] as char).to_digit(16).expect("hex digit");
-        out.push(((high << 4) | low) as u8);
+        out.push(u8::try_from((high << 4) | low).expect("two hex digits"));
         i += 2;
     }
     out
@@ -107,20 +107,19 @@ fn load_kat_or_skip(filename: &str) -> Option<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(KAT_DIR)
         .join(filename);
-    match fs::read_to_string(&path) {
-        Ok(s) => Some(s),
-        Err(_) => {
-            eprintln!(
-                "KAT file not found at {}; skipping (download from NIST CSRC)",
-                path.display()
-            );
-            None
-        }
+    if let Ok(s) = fs::read_to_string(&path) {
+        Some(s)
+    } else {
+        eprintln!(
+            "KAT file not found at {}; skipping (download from NIST CSRC)",
+            path.display()
+        );
+        None
     }
 }
 
 #[test]
-#[ignore] // run with `cargo test --ignored kat` after placing .rsp files
+#[ignore = "run with `cargo test --ignored kat` after placing .rsp files"]
 fn ml_dsa_87_kat_verify_only() {
     let Some(content) = load_kat_or_skip("PQCsignKAT_ML-DSA-87.rsp") else {
         return;
@@ -171,12 +170,12 @@ fn ml_dsa_87_kat_verify_only() {
             passed += 1;
         }
     }
-    println!("ML-DSA-87 KAT: {}/{} vectors parsed", passed, tested);
+    println!("ML-DSA-87 KAT: {passed}/{tested} vectors parsed");
     assert_eq!(passed, tested);
 }
 
 #[test]
-#[ignore] // run with `cargo test --ignored kat` after placing .rsp files
+#[ignore = "run with `cargo test --ignored kat` after placing .rsp files"]
 fn ml_kem_1024_kat_decapsulate() {
     let Some(content) = load_kat_or_skip("PQCkemKAT_ML-KEM-1024.rsp") else {
         return;
