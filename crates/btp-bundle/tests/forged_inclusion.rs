@@ -86,7 +86,9 @@ fn spawn_stub(rt: &tokio::runtime::Runtime, port: u16) -> Arc<Mutex<StubState>> 
             }))
         }
 
+        // The field is never read; it only makes the query parameter required.
         #[derive(serde::Deserialize)]
+        #[allow(dead_code)]
         struct FindQuery { origin: String }
         async fn h_find(State(s): State<Arc<Mutex<StubState>>>, Query(q): Query<FindQuery>) -> Json<serde_json::Value> {
             let g = s.lock().await;

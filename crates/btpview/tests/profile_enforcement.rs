@@ -105,7 +105,7 @@ fn rejects_non_conforming_html_block_at_render() {
         }],
         created_unix: Some(0),
     };
-    let canon = Document::canonical_hash(&manifest, &[body.clone()]).unwrap();
+    let canon = Document::canonical_hash(&manifest, std::slice::from_ref(&body)).unwrap();
     let signature = signer.sign(&canon.0);
     let doc = Document {
         manifest,

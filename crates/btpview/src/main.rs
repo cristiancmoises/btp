@@ -9,14 +9,14 @@
 //! - `TextPlain`           → printed verbatim
 //! - `TextMarkdown`        → printed with a tiny markdown-to-ANSI pass
 //! - `TextHtmlSandboxed`   → printed with HTML tags stripped (PoC). A
-//!                           production renderer would enforce the
-//!                           sandboxed-HTML profile (no scripts, no
-//!                           remote resources, no iframes).
+//!   production renderer would enforce the sandboxed-HTML profile (no
+//!   scripts, no remote resources, no iframes).
 //! - Images / links / embeds → rendered as a placeholder line citing
-//!                           kind + digest + size, since this is a
-//!                           terminal renderer.
+//!   kind + digest + size, since this is a terminal renderer.
+//! - Attachments → a card with the validated name, MIME, size and
+//!   BLAKE3 digest. Nothing is fetched or written to disk.
 
-use btp::doc::{BlockType, Document};
+use btp::doc::{AttachmentRef, BlockType, Document};
 use btp::proto::Client;
 use btp::transport::TcpTransport;
 use clap::Parser;
@@ -155,6 +155,19 @@ fn render(doc: &btp::doc::Document, color: bool) {
                     &header.digest.hex()[..16]
                 );
             }
+            // Name and MIME are validated by `AttachmentRef::decode`
+            // (no control characters, allowlisted MIME), so printing
+            // them cannot inject terminal escapes.
+            BlockType::Attachment => match AttachmentRef::decode(body) {
+                Ok(a) => println!(
+                    "{dim}[attachment #{i}: {} ({}, {} bytes, blake3 {}…)]{reset}",
+                    a.name,
+                    a.mime,
+                    a.size,
+                    &a.blake3.hex()[..16]
+                ),
+                Err(_) => println!("{dim}[attachment #{i}: invalid reference]{reset}"),
+            },
         }
         println!();
     }
@@ -237,7 +250,7 @@ fn push_until(
     if color {
         out.push_str(on);
     }
-    while let Some(c) = chars.next() {
+    for c in chars.by_ref() {
         if c == end {
             break;
         }

@@ -64,6 +64,7 @@ fn map_block_kind(name: &str) -> Option<BlockType> {
         "VideoWebm" => BlockType::VideoWebm,
         "LinkBTP" => BlockType::LinkBTP,
         "EmbedBTP" => BlockType::EmbedBTP,
+        "Attachment" => BlockType::Attachment,
         _ => return None,
     })
 }
@@ -81,6 +82,7 @@ fn block_kind_name(k: &BlockType) -> &'static str {
         BlockType::VideoWebm => "VideoWebm",
         BlockType::LinkBTP => "LinkBTP",
         BlockType::EmbedBTP => "EmbedBTP",
+        BlockType::Attachment => "Attachment",
     }
 }
 
@@ -97,8 +99,7 @@ fn fingerprint_hex(pk_bytes: &[u8]) -> String {
 // blake3 is in the workspace via btp crate's tree; we use it through a small helper
 // that just hashes bytes. Importing blake3 directly keeps things simple.
 fn blake3_local(input: &[u8]) -> [u8; 32] {
-    let h = btp::crypto::blake3_hash(input);
-    h
+    btp::crypto::blake3_hash(input)
 }
 
 // ─── JNI exports ──────────────────────────────────────────────────

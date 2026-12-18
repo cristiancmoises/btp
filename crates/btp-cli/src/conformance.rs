@@ -470,7 +470,7 @@ fn run_attachment_allowlist(body: &Value) -> Outcome {
             Some(s) => s,
             None => return Outcome::Fail("must_include contains non-string entry".into()),
         };
-        if !ALLOWED_ATTACHMENT_MIMES.iter().any(|m| *m == mime) {
+        if !ALLOWED_ATTACHMENT_MIMES.contains(&mime) {
             missing.push(mime.to_string());
         }
     }
@@ -539,7 +539,6 @@ fn secs_to_ymdhms(secs: u64) -> (i32, u32, u32, u32, u32, u32) {
         [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     };
     let mut m = 0u32;
-    let mut d = d as i64;
     while m < 12 && d >= months[m as usize] as i64 {
         d -= months[m as usize] as i64;
         m += 1;

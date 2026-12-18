@@ -29,9 +29,13 @@ pub fn current() -> u64 {
     CURRENT.load(Ordering::Relaxed)
 }
 
-// Non-wasm builds: empty module. No symbols leak.
+// Non-wasm builds: no-op stubs, so SDK crates that call into this
+// module (btplib-js) still compile and test natively.
 #[cfg(not(target_arch = "wasm32"))]
-#[allow(dead_code)]
+pub fn set_current(_seconds: u64) {}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
 pub fn current() -> u64 {
     0
 }

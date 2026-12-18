@@ -38,6 +38,10 @@
 //! after handing it to Python. This is the same constraint that any
 //! Python crypto binding has (cryptography.io, pynacl, etc.).
 
+// pyo3 0.22's #[pymethods] expansion converts PyErr into itself, which
+// newer Clippy flags in this crate rather than in pyo3.
+#![allow(clippy::useless_conversion)]
+
 use std::convert::TryInto;
 
 use btp::crypto::{Digest, MlDsa87Signer, PublicKey, Signer as SignerTrait, UniversalVerifier};
@@ -46,7 +50,6 @@ use btp::doc::{
     ALLOWED_ATTACHMENT_MIMES, MAX_ATTACHMENT_BYTES, MAX_BLOCKS, MAX_BODY_BYTES,
 };
 use btp::Error;
-use pyo3::create_exception;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyList, PyTuple, PyType};
 
@@ -57,10 +60,18 @@ use pyo3::types::{PyBytes, PyList, PyTuple, PyType};
 // everything from this module without also catching arbitrary
 // RuntimeErrors that came from elsewhere.
 
-create_exception!(btplib, BTPError, pyo3::exceptions::PyException);
-create_exception!(btplib, BTPSignatureError, BTPError);
-create_exception!(btplib, BTPDocumentError, BTPError);
-create_exception!(btplib, BTPAttachmentError, BTPError);
+// pyo3 0.22's create_exception! checks a `gil-refs` feature this crate
+// does not declare.
+#[allow(unexpected_cfgs)]
+mod exceptions {
+    use pyo3::create_exception;
+
+    create_exception!(btplib, BTPError, pyo3::exceptions::PyException);
+    create_exception!(btplib, BTPSignatureError, BTPError);
+    create_exception!(btplib, BTPDocumentError, BTPError);
+    create_exception!(btplib, BTPAttachmentError, BTPError);
+}
+pub use exceptions::{BTPAttachmentError, BTPDocumentError, BTPError, BTPSignatureError};
 
 /// Map a `btp::Error` to the most-specific Python exception we can.
 ///

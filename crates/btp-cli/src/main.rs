@@ -145,8 +145,8 @@ enum DocCmd {
 enum TrustCmd {
     /// Build a trust bundle (JSON) anchoring one origin under a
     /// witnessed STH. Inputs are dev-shape JSON files for the anchor
-    /// components; a production deployment fetches these from operator
-    /// + witness endpoints. For now this is a stub that pretty-prints a
+    /// components; a production deployment fetches these from the operator
+    /// and witness endpoints. For now this is a stub that pretty-prints a
     /// bundle wrapping a serialized OriginAnchor.
     Show {
         /// Path to a bundle JSON file.
@@ -570,7 +570,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // explicit port, but we still consult BTP_HOSTS to obtain the
             // expected fingerprint for the host when one is configured.
             let host = &parsed.host;
-            let resolver_lookup = (!parsed.ipv6).then(|| load_hosts_resolver()).transpose()?;
+            let resolver_lookup = (!parsed.ipv6).then(load_hosts_resolver).transpose()?;
             let expected_fpr = resolver_lookup
                 .as_ref()
                 .and_then(|r| r.resolve(host).ok())
