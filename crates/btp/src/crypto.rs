@@ -348,6 +348,19 @@ impl Verifier for UniversalVerifier {
 mod tests {
     use super::*;
 
+    /// Run a test body on a 16 MiB stack. Two ML-DSA-87 key pairs plus a
+    /// sign and a verify overflow the default ~2 MiB test stack in debug
+    /// builds on Rust 1.85 (same helper as in `trust.rs`).
+    fn on_big_stack(name: &str, f: impl FnOnce() + Send + 'static) {
+        std::thread::Builder::new()
+            .name(name.to_string())
+            .stack_size(16 * 1024 * 1024)
+            .spawn(f)
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
     #[test]
     fn digest_stable() {
         let a = Digest::of(b"hello");
@@ -442,15 +455,17 @@ mod tests {
 
     #[test]
     fn mldsa87_keypair_round_trip_serde() {
-        let signer = MlDsa87Signer::generate();
-        let sk_b = signer.secret_bytes();
-        let pk = signer.public_key();
-        let signer2 = MlDsa87Signer::from_keypair_bytes(&sk_b, &pk.bytes).expect("decode kp");
-        let msg = b"persistence works";
-        let sig = signer2.sign(msg);
-        UniversalVerifier
-            .verify(&signer2.public_key(), msg, &sig)
-            .expect("verify after reload");
+        on_big_stack("mldsa87_keypair_round_trip_serde", || {
+            let signer = MlDsa87Signer::generate();
+            let sk_b = signer.secret_bytes();
+            let pk = signer.public_key();
+            let signer2 = MlDsa87Signer::from_keypair_bytes(&sk_b, &pk.bytes).expect("decode kp");
+            let msg = b"persistence works";
+            let sig = signer2.sign(msg);
+            UniversalVerifier
+                .verify(&signer2.public_key(), msg, &sig)
+                .expect("verify after reload");
+        });
     }
 
     // ── Session-C H-1: from_secret_bytes always errors, but zeros scratch ──
