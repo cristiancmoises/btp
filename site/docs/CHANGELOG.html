@@ -148,7 +148,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <h2>[v0.6.1] — 2026-05-17 — License separation and trademark policy</h2>
 <h3>Changed</h3>
 <ul><li><strong>Reference implementation license</strong> clarified as <strong>Apache-2.0</strong> (previously documented as AGPL-3.0-or-later, despite <code>LICENSE</code> already containing the Apache-2.0 text — the docs drift was the bug, not the LICENSE file). The new policy:</li></ul>
-<p>  - Implementation (<code>crates/*</code>) → Apache-2.0   - Specification (<code>SPEC.md</code>) → CC-BY 4.0 with attribution   - Name "BTP" / "Berkeley Transport Protocol" → registered trademark of Security Ops, conformance-gated</p>
+<p>  - Implementation (<code>crates/*</code>) → Apache-2.0   - Specification (<code>SPEC.md</code>) → CC-BY 4.0 with attribution   - Name "BTP" / "Berkeley Transport Protocol" → project name of Security Ops, conformance-gated</p>
 <p>This matches the pattern used by Rust, Kubernetes, and OpenSSL: permissive code + protected name. Encourages adoption while preventing impostor implementations that silently break post-quantum-only enforcement.</p>
 <h3>Added</h3>
 <ul><li><strong><code>TRADEMARK.md</code></strong> — comprehensive trademark policy covering:</li></ul>
@@ -158,7 +158,7 @@ footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--border);
 <h3>Documentation updates</h3>
 <p>The following files had stale "AGPL-3.0-or-later" references replaced with the new policy:</p>
 <ul><li><code>README.md</code> — License section rewritten with the new 3-tier table (implementation / spec / trademark); top-row badge updated; "Commercial licensing" line renamed to "Trademark licensing"; added the headline sentence:</li></ul>
-<p>  &gt; BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. The "BTP" name is a registered trademark of Security Ops (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite.</p>
+<p>  &gt; BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. "BTP" is the name of the Security Ops project (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite.</p>
 <ul><li><code>SECURITY.md</code> — license-inquiry contact info reframed around trademark licensing and conformance certification</li><li><code>RELEASE-CHECKLIST.md</code>, <code>RELEASE-NOTES-v0.1.md</code>, <code>THREAT-MODEL.md</code>, <code>IANA-RR-TYPE-REQUEST.md</code>, <code>site/README.md</code>, <code>crates/btpview-gui/README.md</code>, <code>SPRINT-7-PROMPT.md</code> — license references updated</li><li><code>site/index.html</code> (portal) — hero meta badge, quickstart subtitle, and footer copyright updated for the new policy. The Evelin ecosystem card retains its AGPL tag (Evelin is and remains AGPL).</li></ul>
 <h3>Unchanged</h3>
 <ul><li><strong>Evelin</strong> (<code>git.securityops.co/cristiancmoises/evelin</code>) — still <strong>AGPL-3.0-or-later + commercial</strong>. The license divergence is intentional: BTP wants wide adoption (Apache-2.0); Evelin uses copyleft to convert commercial users into the dual-licensing conversation.</li><li><strong>Zupt</strong> (<code>git.securityops.co/cristiancmoises/zupt</code>) — keeps its existing license.</li><li><strong>Code</strong> — no source code changed. This is a documentation-only relicensing clarification.</li></ul>

@@ -233,10 +233,10 @@ maturin build --release --strip
 
 Apache-2.0. See [`LICENSE`](./LICENSE).
 
-**Trademark notice.** "BTP" and "Berkeley Transport Protocol" are
-registered trademarks of Security Ops (maintained by Cristian Cezar
+**Project names.** "BTP" and "Berkeley Transport Protocol" are
+project names of Security Ops (maintained by Cristian Cezar
 Moisés). The trademark policy lives in
-[`TRADEMARK.md`](https://git.securityops.com.br/cristiancmoises/btp/src/branch/main/TRADEMARK.md)
+[`TRADEMARK.md`](https://git.securityops.com.br/cristiancmoises/btp/src/branch/master/TRADEMARK.md)
 in the main BTP repository.
 
 Nominative fair use is fine — "this library implements BTP", "I built

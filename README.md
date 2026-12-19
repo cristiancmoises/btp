@@ -17,7 +17,7 @@
 | **Documentation** | <https://btp.securityops.co/docs/> |
 | **Canonical source** | <https://git.securityops.com.br/cristiancmoises/btp> |
 | **Mirrors** | [Codeberg](https://codeberg.org/berkeley/btp) · [GitHub](https://github.com/cristiancmoises/btp) |
-| **License** | Apache-2.0 (impl) · CC-BY 4.0 (spec) · "BTP" registered trademark |
+| **License** | Apache-2.0 (impl) · CC-BY 4.0 (spec) |
 | **Trademark licensing** | [sac@securityops.co](mailto:sac@securityops.co) |
 | **Contact** | [sac@securityops.co](mailto:sac@securityops.co) |
 | **OpenPGP key** | <https://securityops.co/.well-known/security.asc> |
@@ -326,9 +326,9 @@ BTP separates **protocol**, **implementation**, and **brand**:
 |---|---|---|
 | The protocol specification (`SPEC.md`) | [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Anyone may copy, translate, or republish the spec, with attribution. Encourages independent implementations. |
 | The reference implementation (`crates/*`) | [Apache-2.0](./LICENSE) | Fork, modify, embed in proprietary products, ship commercially — no copyleft drag, no source-disclosure trigger. |
-| The names "BTP" / "Berkeley Transport Protocol" | **Registered trademark** of Security Ops | Protects end users from impostor implementations. See [TRADEMARK.md](./TRADEMARK.md). |
+| The names "BTP" / "Berkeley Transport Protocol" | **Project names** of Security Ops | Protects end users from impostor implementations. See [TRADEMARK.md](./TRADEMARK.md). |
 
-**BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. The "BTP" name is a registered trademark of Security Ops (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite at `crates/btp/tests/conformance/`.**
+**BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. "BTP" is the name of the Security Ops project (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite at `crates/btp/tests/conformance/`.**
 
 This is the same pattern used by Rust (Rust Foundation), Kubernetes (CNCF), and OpenSSL (OpenSSL Software Foundation): permissive impl license + protected trademark. Encourages adoption while preventing post-quantum-claiming forks that silently re-enable classical fallback.
 
@@ -368,7 +368,7 @@ Plain-text:
 
 > Moisés, C. C. (2026). *Berkeley Transport Protocol (BTP): A Post-Quantum Application Substrate with Witness-Anchored Identity* (v0.7.0). Zenodo. https://doi.org/10.5281/zenodo.20278231
 
-The whitepaper text is CC-BY 4.0; the reference implementation is Apache-2.0. The "BTP" name remains a registered trademark of Security Ops — see [TRADEMARK.md](./TRADEMARK.md).
+The whitepaper text is CC-BY 4.0; the reference implementation is Apache-2.0. For use of the BTP name, see [TRADEMARK.md](./TRADEMARK.md).
 
 ---
 

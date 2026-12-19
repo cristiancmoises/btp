@@ -273,7 +273,7 @@ implementation underneath.
 - **Reference implementation license** clarified as **Apache-2.0** (previously documented as AGPL-3.0-or-later, despite `LICENSE` already containing the Apache-2.0 text — the docs drift was the bug, not the LICENSE file). The new policy:
   - Implementation (`crates/*`) → Apache-2.0
   - Specification (`SPEC.md`) → CC-BY 4.0 with attribution
-  - Name "BTP" / "Berkeley Transport Protocol" → registered trademark of Security Ops, conformance-gated
+  - Name "BTP" / "Berkeley Transport Protocol" → project name of Security Ops, conformance-gated
 
 This matches the pattern used by Rust, Kubernetes, and OpenSSL: permissive code + protected name. Encourages adoption while preventing impostor implementations that silently break post-quantum-only enforcement.
 
@@ -297,7 +297,7 @@ The following files had stale "AGPL-3.0-or-later" references replaced with the n
 
 - `README.md` — License section rewritten with the new 3-tier table (implementation / spec / trademark); top-row badge updated; "Commercial licensing" line renamed to "Trademark licensing"; added the headline sentence:
 
-  > BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. The "BTP" name is a registered trademark of Security Ops (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite.
+  > BTP is freely implementable by anyone under the protocol specification. The reference implementation is Apache-2.0. "BTP" is the name of the Security Ops project (maintained by Cristian Cezar Moisés) — to use it, your implementation MUST pass the conformance test suite.
 
 - `SECURITY.md` — license-inquiry contact info reframed around trademark licensing and conformance certification
 - `RELEASE-CHECKLIST.md`, `RELEASE-NOTES-v0.1.md`, `THREAT-MODEL.md`, `IANA-RR-TYPE-REQUEST.md`, `site/README.md`, `crates/btpview-gui/README.md`, `SPRINT-7-PROMPT.md` — license references updated
