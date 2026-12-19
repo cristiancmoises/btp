@@ -143,6 +143,19 @@ fn spawn_stub(rt: &tokio::runtime::Runtime, port: u16) -> Arc<Mutex<StubState>> 
 
 #[test]
 fn bundle_client_rejects_forged_inclusion_proof() {
+    // `block_on` polls AnchorBuilder::build on this thread, and its ML-DSA-87
+    // verification overflows the default ~2 MiB test stack in debug builds
+    // on Rust 1.85. Run the body on a 16 MiB thread instead.
+    std::thread::Builder::new()
+        .name("forged_inclusion".to_string())
+        .stack_size(16 * 1024 * 1024)
+        .spawn(rejects_forged_inclusion_proof)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+fn rejects_forged_inclusion_proof() {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
