@@ -11,11 +11,11 @@
 //! - Decoder + validator that returns an error if the manifest is past
 //!   its `not_after`, has duplicate keys, or contains entries with
 //!   invalid role bytes.
-//! - Helper to extract the [`accepted_witnesses`] set of
+//! - Helper to extract the [`CompiledManifest::accepted_witnesses`] set of
 //!   STH-cosigning fingerprints in a form [`crate::trust::TrustPolicy`]
 //!   can consume directly.
 //! - Helper to extract the super-witness fingerprint set (used by the
-//!   WMUR verifier — sketched in [`wmur`] as future work).
+//!   WMUR verifier — planned for a future `wmur` module).
 //!
 //! ## What this module deliberately does NOT do
 //!

@@ -147,7 +147,7 @@ impl Frame {
         }
     }
 
-    /// Encode into `out`. Format: [type:u8][len:varint][cbor body].
+    /// Encode into `out`. Format: `[type:u8][len:varint][cbor body]`.
     pub fn encode(&self, out: &mut Vec<u8>) -> Result<()> {
         let mut body = Vec::new();
         ciborium::ser::into_writer(self, &mut body)?;

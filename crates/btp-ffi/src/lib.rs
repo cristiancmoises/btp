@@ -12,7 +12,7 @@
 //! material ever leaves the .so as a Java object.
 //!
 //! Error handling: every function returns either a successful payload
-//! (the JNI conversion of a Vec<u8> or String) or throws a Java
+//! (the JNI conversion of a `Vec<u8>` or `String`) or throws a Java
 //! exception. The Kotlin caller wraps every invocation in try/catch.
 
 #![allow(non_snake_case)]

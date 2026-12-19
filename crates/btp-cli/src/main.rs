@@ -128,6 +128,9 @@ enum DocCmd {
         ///         --attach report.pdf:application/pdf:./report.pdf \
         ///         --attach demo.mp4:video/mp4:./demo.mp4 \
         ///         --out post.btp
+        // This text is also the `--help` output, so the example stays a
+        // plain indented block rather than a fenced code block.
+        #[allow(rustdoc::invalid_rust_codeblocks)]
         #[arg(long = "attach", value_name = "NAME:MIME:PATH")]
         attach: Vec<String>,
         /// Directory to write the raw attachment bytes into. Defaults
@@ -164,6 +167,8 @@ enum TrustCmd {
     /// (graceful degradation when some witnesses are unreachable).
     FetchAnchor {
         /// Base URL of the operator (e.g. https://log.example/)
+        // Shown verbatim by `--help`, so the URL stays bare.
+        #[allow(rustdoc::bare_urls)]
         #[arg(long)]
         operator: String,
         /// Base URL of a witness. May be repeated; pass at least one.
@@ -241,7 +246,7 @@ fn parse_hex32(s: &str) -> Result<[u8; 32], String> {
     Ok(out)
 }
 
-/// Load a [`StaticResolver`] from a hosts-file at `$BTP_HOSTS` or
+/// Load a [`StaticResolver`](btp::dns::StaticResolver) from a hosts-file at `$BTP_HOSTS` or
 /// `./btp.hosts`. Each non-empty, non-`#` line is:
 ///
 ///   `<name> <host>:<port> <fingerprint-hex>`

@@ -1,6 +1,6 @@
 //! Frame demultiplexer.
 //!
-//! The bare [`Transport`](crate::transport::Transport) trait's `recv()`
+//! The bare [`Transport`] trait's `recv()`
 //! returns *any* frame on *any* stream — it has no stream-aware
 //! filtering. Sequential request/response over a single stream is fine,
 //! but concurrent use (a keepalive PING in parallel with a GET, or

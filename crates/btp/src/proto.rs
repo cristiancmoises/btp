@@ -50,7 +50,7 @@ impl<T: Transport> Client<T> {
     }
 
     /// Construct a `Client` that gates accepted responses on a
-    /// [`TrustPolicy`]. Documents whose author isn't anchored, or
+    /// [`TrustPolicy`](crate::trust::TrustPolicy). Documents whose author isn't anchored, or
     /// whose embedded signature fails to verify, are rejected before
     /// the body is exposed to the caller via [`Self::get_trusted`].
     pub fn with_trust(transport: T, trust: crate::trust::TrustPolicy) -> Self {

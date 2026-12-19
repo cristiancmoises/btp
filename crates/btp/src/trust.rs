@@ -13,7 +13,8 @@
 //! 2. That entry's tree position carries an [`InclusionProof`] valid
 //!    against an STH the client trusts.
 //! 3. The trusted STH carries at least `witness_threshold` valid
-//!    [`Cosignature`]s from the client's [`accepted_witnesses`] set.
+//!    [`Cosignature`](crate::witness::Cosignature)s from the client's
+//!    [`TrustPolicy::accepted_witnesses`] set.
 //!
 //! Failure at any step is a hard error before bytes reach the caller.
 

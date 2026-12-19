@@ -72,8 +72,8 @@ const _: fn() = || {
 /// on.
 ///
 /// In production builds with `--features evelin-transport`, the only
-/// implementer is `evelin::Session`, wrapped by [`RealEvelinSession`].
-/// In test builds, [`MockEvelinSession`] provides a deterministic
+/// implementer is `evelin::Session`, to be wrapped by `real::RealEvelinSession` (not written yet).
+/// In test builds, `mock::MockEvelinSession` provides a deterministic
 /// in-memory loopback that exercises the same record format.
 ///
 /// # Required guarantees (any implementation MUST provide)
